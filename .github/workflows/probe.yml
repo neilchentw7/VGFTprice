@@ -1,0 +1,14 @@
+name: probe
+on:
+  push:
+    paths: [".github/workflows/probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          mkdir o; for p in "tc http://www.tcfv.com.tw/service_price.aspx" "pt http://www.ptf.org.tw/pagepub/AppContent.aspx?GP=GP04.01" "ty http://www.taoyuancitymart.com.tw/" "ty2 http://taoyuancitymart.chianson-tw.com/index.aspx" "fy http://www.fyfv.com.tw/" "kh https://www.khfv.com.tw/pagepub/AppContent.aspx?GP=GP04.01"; do set -- $p
+            (curl -sSL -m 50 -o o/$1.html -w "RESULT $1 %{http_code} %{size_download} %{url_effective} %{time_total}\n" "$2" 2>&1 | sed "s/^/$1 /") & done; wait
+      - uses: actions/upload-artifact@v4
+        with: {name: probe, path: o}
