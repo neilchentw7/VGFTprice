@@ -5,7 +5,7 @@ on:
     # 台灣時間 06:41、09:41、12:41、17:41、22:41
     - cron: "41 1,4,9,14,22 * * *"
   push:
-    paths: ["vgft/**", "tests/**", "requirements.txt", ".github/workflows/**"]
+    paths: ["vgft/**", "tests/**", "requirements.txt", ".github/workflows/daily-update.yml"]
   workflow_dispatch:
     inputs:
       start:

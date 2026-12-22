@@ -1,0 +1,13 @@
+name: probe
+on:
+  push:
+    paths: [".github/workflows/probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          for u in 'https://data.moa.gov.tw/api/v1/AgriProductsTransType/?Start_time=115.12.21&End_time=115.12.21&TcType=N04' 'https://data.moa.gov.tw/Service/OpenData/FromM/FarmTransData.aspx?IsTransData=1&UnitId=037' 'https://amis.afa.gov.tw/' 'https://data.gov.tw/dataset/8066' 'https://www.tapmc.com.tw/'; do
+            (o=$(mktemp); curl -sS -m 60 -o $o -w "RESULT $u code=%{http_code} size=%{size_download} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total}\n" "$u" 2>&1; echo "BODY $u $(head -c 600 $o | tr '\n' ' ')") &
+          done; wait
