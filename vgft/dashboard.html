@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蔬果批發行情監控</title>
+<style>
+:root{color-scheme:light;--page:#f6f6f4;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e0;--series:#257de0;--wash:#eef4fc;--up:#c22f30;--down:#006c10}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--series:#338ced;--wash:#1d2a3a;--up:#f08081;--down:#4cc760}}
+:root[data-theme="dark"]{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--series:#338ced;--wash:#1d2a3a;--up:#f08081;--down:#4cc760}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:13px;margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;margin:18px 0}
+.filters label{font-size:13px;color:var(--ink2);display:grid;gap:2px}
+select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:38px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.stack{display:grid;gap:16px;min-width:0}
+.scroll{overflow:auto;max-height:760px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{position:sticky;top:0;background:var(--surface);font-size:13px;color:var(--ink2);font-weight:500}
+th button,td button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+td button:hover{text-decoration:underline}
+tr.on td{background:var(--wash)}
+.up{color:var(--up)}.down{color:var(--down)}
+.big{font-size:32px;font-weight:600}.big small{font-size:14px;font-weight:400;color:var(--ink2)}
+.plot{position:relative;margin-top:8px}svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink2);font-size:12px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px #0002}
+.tip b{display:block;font-size:15px}
+:focus-visible{outline:2px solid var(--series);outline-offset:2px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.detail{order:-1}.scroll{max-height:520px}}
+</style>
+</head>
+<body>
+<main>
+<h1>蔬果批發行情監控</h1>
+<p class="sub" id="asof"></p>
+<div class="filters">
+<label>期間<select id="range"><option value="30">近 30 個交易日</option><option value="90">近 90 個交易日</option></select></label>
+<label>類別<select id="kind"><option value="">蔬菜與水果</option><option value="N04">蔬菜</option><option value="N05">水果</option></select></label>
+<label>市場<select id="market"><option value="-1">全台（依交易量加權）</option></select></label>
+<label>品項<input id="q" type="search" placeholder="例如：甘藍"></label>
+</div>
+<div class="grid">
+<section class="card"><h2>最新行情</h2><p class="sub" id="listnote"></p>
+<div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div></section>
+<div class="stack detail">
+<section class="card"><h2 id="name"></h2><p class="sub" id="scope"></p><div class="big" id="price"></div>
+<p class="sub">平均價（元／公斤）</p><div class="plot" id="p1"></div>
+<p class="sub" style="margin-top:16px">交易量（公噸）</p><div class="plot" id="p2"></div></section>
+<section class="card"><h2>各市場最新價格</h2><p class="sub">各市場最近一次成交，日期可能不同</p>
+<div class="scroll" style="max-height:420px"><table><thead><tr><th>市場</th><th>平均價</th><th>交易量（公斤）</th><th>日期</th></tr></thead><tbody id="mk"></tbody></table></div></section>
+</div></div>
+<p class="sub" style="margin-top:20px">資料來源：農業部資料開放平臺「農產品交易行情」，依政府資料開放授權條款第 1 版使用。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。</p>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const f1=x=>x.toLocaleString('zh-TW',{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString('zh-TW');
+const md=d=>d.slice(5).replace('-','/');
+let sort='value',dir=-1,sel=D.crops[0].c;
+$('asof').textContent=`行情最新日期 ${D.dates.at(-1)}，看板產生於 ${D.generated}（台灣時間），涵蓋 ${D.markets.length} 個批發市場`;
+D.markets.forEach((m,i)=>{const o=el('option',m);o.value=i;$('market').append(o)});
+function series(crop,m){
+  const by=new Map();
+  for(const [d,k,p,q] of crop.r){if(m>=0&&k!==m)continue;const a=by.get(d)||[0,0];a[0]+=p*q;a[1]+=q;by.set(d,a)}
+  return [...by].sort((a,b)=>a[0]-b[0]).map(([d,[v,q]])=>({d,p:v/q,q}));
+}
+function pct(x){
+  if(x==null)return el('span','–');
+  const r=Math.round(x*10)/10;
+  return el('span',r>0?`▲ ${f1(r)}%`:r<0?`▼ ${f1(-r)}%`:'0.0%',r>0?'up':r<0?'down':'');
+}
+function rows(){
+  const m=+$('market').value,k=$('kind').value,q=$('q').value.trim();
+  return D.crops.filter(c=>(!k||c.k===k)&&(!q||c.n.includes(q))).map(c=>{
+    const s=series(c,m);if(!s.length)return null;
+    const n=s.at(-1),prev=s.at(-2),w=s.slice(-8,-1);
+    const avg=w.length?w.reduce((a,x)=>a+x.p,0)/w.length:null;
+    return {c,s,name:c.n,p:n.p,q:n.q,d:n.d,value:n.p*n.q,day:prev?(n.p/prev.p-1)*100:null,week:avg?(n.p/avg-1)*100:null};
+  }).filter(Boolean);
+}
+const COLS=[['name','品項'],['p','平均價'],['day','漲跌'],['week','較 7 日均'],['q','交易量（公斤）']];
+function render(){
+  let all=rows();
+  const last=Math.max(...all.map(r=>r.d)),old=all.filter(r=>r.d<last-5).length;
+  all=all.filter(r=>r.d>=last-5);
+  all.sort((a,b)=>sort==='name'?dir*a.name.localeCompare(b.name,'zh-Hant'):a[sort]==null?1:b[sort]==null?-1:dir*(a[sort]-b[sort]));
+  if(all.length&&!all.some(r=>r.c.c===sel))sel=all[0].c.c;
+  $('listnote').textContent=all.length?`${all.length} 個品項，點欄位標題可排序，點品項看走勢`:'沒有符合條件的品項';
+  $('head').replaceChildren(...COLS.map(([key,t])=>{const th=el('th'),b=el('button',t+(sort===key?(dir<0?' ↓':' ↑'):''));
+    th.ariaSort=sort===key?(dir<0?'descending':'ascending'):'none';
+    b.onclick=()=>{if(sort===key)dir=-dir;else{sort=key;dir=key==='name'?1:-1}render()};th.append(b);return th}));
+  $('list').replaceChildren(...all.map(r=>{
+    const tr=el('tr',null,r.c.c===sel?'on':''),n=el('td'),b=el('button',r.name);
+    b.onclick=()=>{sel=r.c.c;render()};n.append(b);
+    if(r.d<last)n.append(el('div',`${md(D.dates[r.d])} 成交`,'sub'));
+    const day=el('td'),week=el('td');day.append(pct(r.day));week.append(pct(r.week));
+    tr.append(n,el('td',f1(r.p)),day,week,el('td',f0(r.q)));return tr}));
+  const cur=all.find(r=>r.c.c===sel);
+  document.querySelector('.detail').hidden=!cur;
+  if(cur)detail(cur);
+}
+function detail(r){
+  const m=+$('market').value,s=r.s.slice(-$('range').value);
+  $('name').textContent=r.name;
+  $('scope').textContent=`${m<0?'全台加權平均':D.markets[m]}，${D.dates[r.d]}`;
+  const unit=el('small',' 元／公斤 ');$('price').replaceChildren(f1(r.p),unit);unit.append(pct(r.day));
+  plot($('p1'),s,x=>x.p,180,false,f1,'元／公斤');
+  plot($('p2'),s,x=>x.q/1000,90,true,f1,'公噸');
+  const latest=new Map();for(const x of r.c.r)if(!latest.has(x[1])||latest.get(x[1])[0]<=x[0])latest.set(x[1],x);
+  $('mk').replaceChildren(...[...latest.values()].sort((a,b)=>b[2]-a[2]).map(x=>{const tr=el('tr');
+    tr.append(el('td',D.markets[x[1]]),el('td',f1(x[2])),el('td',f0(x[3])),el('td',md(D.dates[x[0]])));return tr}));
+}
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,at){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);return e}
+function step(max){const e=10**Math.floor(Math.log10(max)),n=max/e;return (n>5?2:n>2?1:.5)*e}
+function plot(box,s,val,H,bars,fmt,unit){
+  const W=box.clientWidth||500,L=44,R=8,T=8,B=22,vs=s.map(val),st=step(Math.max(...vs)),top=Math.ceil(Math.max(...vs)/st)*st;
+  const bw=(W-L-R)/s.length,x=i=>L+bw*(i+.5),y=v=>T+(H-T-B)*(1-v/top);
+  const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,height:H,tabindex:0,role:'img','aria-label':`${unit} 走勢，左右鍵可逐日查看`});
+  const inc=H<120?Math.max(st,top/2):st;
+  for(let v=0;v<=top+1e-9;v+=inc){g.append(sv('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}));
+    const t=sv('text',{x:L-6,y:y(v)+4,'text-anchor':'end'});t.textContent=v.toLocaleString('zh-TW',{maximumFractionDigits:2});g.append(t)}
+  const every=Math.max(1,Math.ceil(s.length/Math.floor((W-L)/60)));
+  s.forEach((p,i)=>{if((s.length-1-i)%every)return;const t=sv('text',{x:x(i),y:H-4,'text-anchor':'middle'});t.textContent=md(D.dates[p.d]);g.append(t)});
+  if(bars)s.forEach((p,i)=>{const w=Math.max(1,Math.min(24,bw-2)),h=y(0)-y(vs[i]),c=Math.min(4,w/2,h);
+    g.append(sv('path',{fill:'var(--series)',d:`M${x(i)-w/2},${y(0)}v${c-h}q0,${-c} ${c},${-c}h${w-2*c}q${c},0 ${c},${c}v${h-c}z`}))});
+  else{g.append(sv('polyline',{fill:'none',stroke:'var(--series)','stroke-width':2,'stroke-linejoin':'round',points:vs.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}));
+    g.append(sv('circle',{cx:x(s.length-1),cy:y(vs.at(-1)),r:4,fill:'var(--series)',stroke:'var(--surface)','stroke-width':2}))}
+  const hair=sv('line',{y1:T,y2:y(0),stroke:'var(--ink2)',visibility:'hidden'});g.append(hair);
+  const tip=el('div',null,'tip');tip.hidden=true;box.replaceChildren(g,tip);
+  let at=s.length-1;
+  const show=i=>{at=Math.max(0,Math.min(s.length-1,i));hair.setAttribute('x1',x(at));hair.setAttribute('x2',x(at));hair.setAttribute('visibility','visible');
+    tip.replaceChildren(el('b',`${fmt(vs[at])} ${unit}`),D.dates[s[at].d]);tip.hidden=false;
+    tip.style.top='0';tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x(at)+(x(at)>W/2?-tip.offsetWidth-8:8)))+'px'};
+  const hide=()=>{tip.hidden=true;hair.setAttribute('visibility','hidden')};
+  g.onpointermove=e=>show(Math.floor((e.clientX-g.getBoundingClientRect().left-L)/bw));
+  g.onpointerleave=hide;g.onblur=hide;g.onfocus=()=>show(at);
+  g.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(at+(e.key==='ArrowLeft'?-1:1))}};
+}
+for(const id of ['range','kind','market'])$(id).onchange=render;
+$('q').oninput=render;
+let timer;addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(render,120)});
+render();
+</script>
+</body>
+</html>

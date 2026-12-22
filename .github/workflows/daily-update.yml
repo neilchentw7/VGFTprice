@@ -1,0 +1,59 @@
+name: 每日更新行情
+
+on:
+  schedule:
+    # 台灣時間 06:41、09:41、12:41、17:41、22:41
+    - cron: "41 1,4,9,14,22 * * *"
+  push:
+    paths: ["vgft/**", "tests/**", "requirements.txt", ".github/workflows/**"]
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "回補起始日 YYYY-MM-DD（留空為最近 4 天）"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+      - name: 抓取官方行情
+        env:
+          START: ${{ inputs.start }}
+        run: |
+          if [ -n "$START" ]; then
+            python -m vgft update --start "$START"
+          else
+            python -m vgft update
+          fi
+      - name: 產生看板
+        if: ${{ !cancelled() }}
+        run: python -m vgft build
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: dashboard
+          path: dist/index.html
+      - name: 儲存新資料
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "data: 更新行情 $(TZ=Asia/Taipei date '+%F %H:%M')"
+          git pull --rebase
+          git push

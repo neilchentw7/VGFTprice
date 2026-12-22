@@ -1,0 +1,58 @@
+import datetime as dt
+import json
+
+import pytest
+
+from vgft import api, dashboard, storage
+
+DAY = dt.date(2026, 12, 22)
+
+
+def raw(crop="LA1", market="109", kind="N04", price=20, name="甘藍-初秋", date="115.12.22"):
+    return {"TransDate": date, "TcType": kind, "CropCode": crop, "CropName": name,
+            "MarketCode": market, "MarketName": f"市場{market}", "Upper_Price": price,
+            "Middle_Price": price, "Lower_Price": price, "Avg_Price": price, "Trans_Quantity": 100}
+
+
+def test_roc_dates_round_trip():
+    assert api.to_roc(DAY) == "115.12.22"
+    assert api.from_roc("115.12.22") == DAY
+
+
+def test_parse_skips_closed_market_and_detects_schema_change():
+    assert api.parse_row(raw(name="休市")) is None
+    assert api.parse_row(raw(kind="N06")) is None
+    with pytest.raises(api.ApiError):
+        api.parse_row({"TransDate": "115.12.22"})
+
+
+def test_truncated_response_falls_back_to_each_market(monkeypatch):
+    calls = []
+
+    def fake(session, params, pause):
+        calls.append(params.get("MarketName"))
+        if "MarketName" not in params:
+            return [raw(crop=str(i)) for i in range(api.PAGE_LIMIT)]
+        return [raw(market="800")] if params["MarketName"] == "高雄市" else []
+
+    monkeypatch.setattr(api, "_query", fake)
+    assert [r["market_code"] for r in api.fetch_day(None, DAY, "N04")] == ["800"]
+    assert "市場109" in calls
+
+
+def test_save_replaces_revised_market_and_keeps_others(tmp_path):
+    rows = [api.parse_row(raw(market=m)) for m in ("109", "800")]
+    assert storage.save_day(tmp_path, DAY, rows)
+    assert not storage.save_day(tmp_path, DAY, rows)
+    assert storage.save_day(tmp_path, DAY, [api.parse_row(raw(price=30))])
+    df = storage.load(tmp_path)
+    assert dict(zip(df["market_code"], df["avg"])) == {"109": 30.0, "800": 20.0}
+
+
+def test_dashboard_embeds_data_safely(tmp_path):
+    storage.save_day(tmp_path, DAY, [api.parse_row(raw(name="</script>"))])
+    out = tmp_path / "out.html"
+    dashboard.build(storage.load(tmp_path), out)
+    text = out.read_text(encoding="utf-8")
+    body = text.split('id="data">')[1].split("</script>")[0]
+    assert json.loads(body)["crops"][0]["n"] == "</script>"
