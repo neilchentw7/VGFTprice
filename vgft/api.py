@@ -52,7 +52,7 @@ class _MoaAdapter(HTTPAdapter):
 
 def make_session() -> requests.Session:
     session = requests.Session()
-    retry = Retry(total=4, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504))
+    retry = Retry(total=2, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504))
     session.mount("https://data.moa.gov.tw/", _MoaAdapter(max_retries=retry))
     session.headers["User-Agent"] = "vgft-price-monitor/1.0"
     return session
@@ -104,7 +104,7 @@ def fetch_day(session: requests.Session, day: dt.date, kind: str, pause: float =
 
 
 def _query(session: requests.Session, params: dict, pause: float) -> list[dict]:
-    resp = session.get(URL, params=params, timeout=60)
+    resp = session.get(URL, params=params, timeout=(10, 60))
     resp.raise_for_status()
     time.sleep(pause)
     body = resp.json()

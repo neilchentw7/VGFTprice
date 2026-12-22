@@ -1,0 +1,36 @@
+# 台灣蔬果批發行情監控
+
+每天抓取官方公布的蔬果拍賣（批發）行情，存成 CSV，並產生可離線開啟的看板。
+
+## 資料來源
+
+| 來源 | 範圍 | 連線條件 | 狀態 |
+|---|---|---|---|
+| [臺北農產運銷公司 單日交易行情](https://www.tapmc.com.tw/Pages/Trans/Price1)（`taipei`，預設） | 台北一市、二市 | 境外主機可用 | 已用真實資料驗證 |
+| [農業部 農產品交易行情](https://data.gov.tw/dataset/8066)（`moa`） | 全台批發市場 | GitHub 與雲端主機連不上，需從台灣網路執行 | 程式已寫好，尚未用真實資料驗證 |
+
+更新頻率是「官方結帳公布後更新」，不是盤中逐筆報價。
+
+## 使用
+
+```bash
+pip install -r requirements.txt
+python -m vgft update                        # 最近 4 天，含官方事後修正
+python -m vgft update --start 2026-01-01     # 回補歷史
+python -m vgft update --source moa           # 全台（需台灣網路）
+python -m vgft build                         # 產生 dist/index.html
+```
+
+```python
+from pathlib import Path
+from vgft.storage import load
+df = load(Path("data"))   # pandas DataFrame
+```
+
+## 資料欄位
+
+`data/年/日期.csv`，一列為一個市場的一個品項。`kind` 的 N04 是蔬菜、N05 是水果；`upper`、`middle`、`lower`、`avg` 為上、中、下、平均價（元／公斤）；`quantity` 為交易量（公斤）。官網註明草莓、枇杷、石蓮花與「盒裝」品項在部分報表以盒計價，跨品項比較時請留意。
+
+## 自動更新
+
+`.github/workflows/daily-update.yml` 於台灣時間 06:41、09:41、12:41、17:41、22:41 執行（GitHub 排程可能延遲），有新資料才提交。看板附在每次執行結果的 `dashboard` 檔案中。

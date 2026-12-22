@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from vgft import api, dashboard, storage
+from vgft import api, dashboard, storage, tapmc
 
 DAY = dt.date(2026, 12, 22)
 
@@ -56,3 +56,24 @@ def test_dashboard_embeds_data_safely(tmp_path):
     text = out.read_text(encoding="utf-8")
     body = text.split('id="data">')[1].split("</script>")[0]
     assert json.loads(body)["crops"][0]["n"] == "</script>"
+
+
+def taipei_page(*rows, total=None):
+    body = "".join("<tr>" + "".join(f'<td class="x">{c}</td>' for c in r) + "</tr>" for r in rows)
+    return f'{body}<tr><td colspan="9">總筆數<span class="h">{total or len(rows)}</span></td></tr>'
+
+
+def test_taipei_page_merges_alias_rows():
+    page = taipei_page(["FK41", "甜椒", "彩色種", "86.6", "3,689", "106.3", "89.8", "57.4"],
+                       ["FK41", "甜椒", "彩椒紅色", "86.6", "3,689", "106.3", "89.8", "57.4"],
+                       ["FA1", "黃秋葵", "", "81.4", "891", "133.5", "78.7", "37.2"])
+    rows = tapmc.parse(page, DAY, "N04", "109", "台北一")
+    assert [(r["crop_name"], r["quantity"]) for r in rows] == [("甜椒-彩椒紅色", 3689.0), ("黃秋葵", 891.0)]
+
+
+def test_taipei_page_closed_or_changed():
+    assert tapmc.parse(f"alert('{tapmc.NO_DATA}!')", DAY, "N04", "109", "台北一") == []
+    with pytest.raises(api.ApiError):
+        tapmc.parse("<html>改版</html>", DAY, "N04", "109", "台北一")
+    with pytest.raises(api.ApiError):
+        tapmc.parse(taipei_page(total=5), DAY, "N04", "109", "台北一")
