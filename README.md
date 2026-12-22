@@ -8,7 +8,7 @@
 |---|---|---|---|
 | [臺北農產運銷公司 單日交易行情](https://www.tapmc.com.tw/Pages/Trans/Price1)（`official`，預設） | 台北一市、二市 | 境外主機可用 | 已用真實資料驗證 |
 | [高雄果菜運銷公司 行情查詢](https://www.khfv.com.tw/pagepub/AppContent.aspx?GP=GP04.01)（`official`，預設） | 高雄市 | 境外主機可用 | 已用真實資料驗證 |
-| [屏東市農會果菜市場 行情查詢](http://www.ptf.org.tw/pagepub/AppContent.aspx?GP=GP04.01)（`official`） | 屏東市 | 只有 HTTP，由 GitHub Actions 抓取 | 部分品項官網連日公布相同價量 |
+| [屏東市農會果菜市場 行情查詢](http://www.ptf.org.tw/pagepub/AppContent.aspx?GP=GP04.01)（`official`） | 屏東市 | 只有 HTTP，由 GitHub Actions 抓取 | 官網的水果約一半日子與前一交易日價量完全相同，僅宜參考 |
 | [台中果菜運銷公司 本日蔬果批發價](http://www.tcfv.com.tw/service_price.aspx)（`official`） | 台中市 | 只有 HTTP，由 GitHub Actions 抓取 | 只公布最近一個交易日，無法回補歷史 |
 | [農業部 農產品交易行情](https://data.gov.tw/dataset/8066)（`moa`） | 全台批發市場 | GitHub 與雲端主機連不上，需從台灣網路執行 | 程式已寫好，尚未用真實資料驗證 |
 
