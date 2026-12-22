@@ -8,7 +8,7 @@ from pathlib import Path
 
 import requests
 
-from . import api, dashboard, storage, tapmc
+from . import api, dashboard, khfv, storage, tapmc
 
 ROOT = Path(__file__).resolve().parent.parent
 TAIPEI = dt.timezone(dt.timedelta(hours=8))
@@ -17,31 +17,40 @@ TAIPEI = dt.timezone(dt.timedelta(hours=8))
 MAX_STRAIGHT_FAILURES = 4
 
 
-def update(data: Path, start: dt.date, end: dt.date, source: str) -> int:
-    """逐日抓取，回傳失敗的查詢數。單日失敗不影響其他日子，連續失敗則視為連不上而停止。"""
+def fetchers(source: str) -> dict:
+    """來源名稱對應的抓取函式，簽名皆為 (day, kind) -> list[dict]。"""
     if source == "moa":
         session = api.make_session()
-        fetch = lambda day, kind: api.fetch_day(session, day, kind)
-    else:
-        fetch = tapmc.Client().fetch_day
-    failures = straight = 0
+        return {"農業部": lambda day, kind: api.fetch_day(session, day, kind)}
+    return {"台北": tapmc.Client().fetch_day, "高雄": khfv.Client().fetch_day}
+
+
+def update(data: Path, start: dt.date, end: dt.date, source: str) -> int:
+    """逐日抓取，回傳失敗的查詢數。
+
+    各來源互不影響；同一來源連續失敗達上限視為連不上，本次不再嘗試。
+    """
+    active = fetchers(source)
+    straight = dict.fromkeys(active, 0)
+    failures = 0
     day = start
-    while day <= end:
+    while day <= end and active:
         rows = []
-        for kind, label in api.KINDS.items():
-            try:
-                rows += fetch(day, kind)
-                straight = 0
-            except (requests.RequestException, api.ApiError, ValueError) as exc:
-                failures += 1
-                straight += 1
-                logging.error("%s %s 抓取失敗：%s", day, label, exc)
+        for name, fetch in list(active.items()):
+            for kind, label in api.KINDS.items():
+                try:
+                    rows += fetch(day, kind)
+                    straight[name] = 0
+                except (requests.RequestException, api.ApiError, ValueError) as exc:
+                    failures += 1
+                    straight[name] += 1
+                    logging.error("%s %s%s 抓取失敗：%s", day, name, label, exc)
+            if straight[name] >= MAX_STRAIGHT_FAILURES:
+                logging.error("%s連續 %d 次查詢失敗，本次不再嘗試", name, straight[name])
+                del active[name]
         changed = storage.save_day(data, day, rows)
-        markets = len({r["market_code"] for r in rows})
-        logging.info("%s：%d 筆、%d 個市場%s", day, len(rows), markets, "，已更新" if changed else "")
-        if straight >= MAX_STRAIGHT_FAILURES:
-            logging.error("連續 %d 次查詢失敗，停止本次更新", straight)
-            break
+        markets = "、".join(sorted({r["market_name"] for r in rows})) or "無市場"
+        logging.info("%s：%d 筆（%s）%s", day, len(rows), markets, "，已更新" if changed else "")
         day += dt.timedelta(days=1)
     return failures
 
@@ -56,8 +65,8 @@ def main() -> int:
     up.add_argument("--days", type=int, default=4)
     up.add_argument("--start", type=dt.date.fromisoformat, help="YYYY-MM-DD，回補歷史用")
     up.add_argument("--end", type=dt.date.fromisoformat, default=today)
-    up.add_argument("--source", choices=("taipei", "moa"), default="taipei",
-                    help="taipei：台北一、二市（任何地點可用）；moa：農業部全台資料（需台灣網路）")
+    up.add_argument("--source", choices=("official", "moa"), default="official",
+                    help="official：各市場官網（台北、高雄，任何地點可用）；moa：農業部全台資料（需台灣網路）")
     build = sub.add_parser("build", help="產生看板 HTML")
     build.add_argument("--days", type=int, default=90, help="納入最近幾個有資料的日子")
     build.add_argument("--out", type=Path, default=ROOT / "dist" / "index.html")

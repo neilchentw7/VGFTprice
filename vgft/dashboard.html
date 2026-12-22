@@ -58,7 +58,7 @@ svg text{fill:var(--ink2);font-size:12px}
 <section class="card"><h2>各市場最新價格</h2><p class="sub">各市場最近一次成交，日期可能不同</p>
 <div class="scroll" style="max-height:420px"><table><thead><tr><th>市場</th><th>平均價</th><th>交易量（公斤）</th><th>日期</th></tr></thead><tbody id="mk"></tbody></table></div></section>
 </div></div>
-<p class="sub" style="margin-top:20px">資料來源：臺北農產運銷公司「單日交易行情」（台北一、二市）；若含其他市場，取自農業部資料開放平臺「農產品交易行情」。僅供參考。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。</p>
+<p class="sub" style="margin-top:20px">資料來源：臺北農產運銷公司「單日交易行情」（台北一、二市）、高雄果菜運銷公司「行情查詢」（高雄市）。僅供參考。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。各市場休市日不同，選「全部市場」時，漲跌可能反映當天開市的市場不同。</p>
 </main>
 <script type="application/json" id="data">__DATA__</script>
 <script>
@@ -67,8 +67,9 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const f1=x=>x.toLocaleString('zh-TW',{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString('zh-TW');
 const md=d=>d.slice(5).replace('-','/');
 let sort='value',dir=-1,sel=null;
-$('asof').textContent=`行情最新日期 ${D.dates.at(-1)}，看板產生於 ${D.generated}（台灣時間），涵蓋 ${D.markets.length} 個批發市場`;
+$('asof').textContent=`行情最新日期 ${D.dates.at(-1)}，看板產生於 ${D.generated}（台灣時間）。各市場最新：${D.markets.map((m,i)=>m+' '+(D.last[i]===D.dates.length-1?md(D.dates[D.last[i]]):md(D.dates[D.last[i]])+'（較舊）')).join('、')}`;
 D.markets.forEach((m,i)=>{const o=el('option',m);o.value=i;$('market').append(o)});
+if(D.markets.includes('台北一'))$('market').value=D.markets.indexOf('台北一');
 function series(crop,m){
   const by=new Map();
   for(const [d,k,p,q] of crop.r){if(m>=0&&k!==m)continue;const a=by.get(d)||[0,0];a[0]+=p*q;a[1]+=q;by.set(d,a)}

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from vgft import api, dashboard, storage, tapmc
+from vgft import api, dashboard, khfv, storage, tapmc
 
 DAY = dt.date(2026, 12, 22)
 
@@ -77,3 +77,34 @@ def test_taipei_page_closed_or_changed():
         tapmc.parse("<html>改版</html>", DAY, "N04", "109", "台北一")
     with pytest.raises(api.ApiError):
         tapmc.parse(taipei_page(total=5), DAY, "N04", "109", "台北一")
+
+
+def kaohsiung_page(*rows):
+    body = "".join('<tr class="CSS_AWG_RowA">' + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    return f'<input name="WR1_1$Q_SAQD_QuotationDate_start$T">{body}'
+
+
+def test_kaohsiung_keeps_total_not_traceability_subtotals():
+    row = ["2026/12/22", "FF1", "萵苣菜 其 他", "54.8", "45.6", "19.8", "42.3"]
+    rows = khfv.parse(kaohsiung_page([*row, "2,067.0"], [*row, "270.0"], [*row, "270.0"]), DAY, "N04")
+    assert [(r["crop_name"], r["quantity"]) for r in rows] == [("萵苣菜-其他", 2067.0)]
+
+
+def test_kaohsiung_closed_wrong_date_or_changed():
+    assert khfv.parse(kaohsiung_page(), DAY, "N04") == []
+    with pytest.raises(api.ApiError):
+        khfv.parse("<html>改版</html>", DAY, "N04")
+    with pytest.raises(api.ApiError):
+        khfv.parse(kaohsiung_page(["2026/12/21", "FF1", "絲瓜", "1", "1", "1", "1", "1"]), DAY, "N04")
+
+
+def test_one_source_failing_does_not_block_others(tmp_path, monkeypatch):
+    from vgft import __main__ as cli
+
+    def broken(day, kind):
+        raise api.ApiError("壞了")
+
+    good = lambda day, kind: [api.parse_row(raw(kind=kind))]
+    monkeypatch.setattr(cli, "fetchers", lambda source: {"甲": broken, "乙": good})
+    assert cli.update(tmp_path, DAY - dt.timedelta(days=3), DAY, "official") == 4
+    assert len(storage.load(tmp_path)) == 8

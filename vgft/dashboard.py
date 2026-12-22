@@ -29,12 +29,15 @@ def payload(df: pd.DataFrame, max_crops: int = 250) -> dict:
         part = df[df["crop_code"] == code]
         rows = [[d_idx[r.date], m_idx[r.market_code], round(r.avg, 1), round(r.quantity)]
                 for r in part.itertuples()]
-        last = part.iloc[-1]
+        # 各市場對同一代號的寫法略有不同，統一採用台北（代號 104、109）的名稱。
+        taipei = part[part["market_code"].isin(["104", "109"])]
+        last = (part if taipei.empty else taipei).iloc[-1]
         crops.append({"c": code, "n": last["crop_name"], "k": last["kind"], "r": rows})
     return {
         "generated": dt.datetime.now(TAIPEI).strftime("%Y-%m-%d %H:%M"),
         "dates": dates,
         "markets": markets["market_name"].tolist(),
+        "last": [d_idx[d] for d in markets["date"]],
         "crops": crops,
     }
 
