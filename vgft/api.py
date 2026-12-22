@@ -38,6 +38,10 @@ class ApiError(RuntimeError):
     """官方 API 回應不是預期格式，或資料可能被截斷。"""
 
 
+class NotPublished(ApiError):
+    """官網尚未公布所查日期，改回傳較早一個交易日的行情。"""
+
+
 class _MoaAdapter(HTTPAdapter):
     """官方憑證鏈缺少 Subject Key Identifier，Python 3.13 起的嚴格模式會拒絕。
 

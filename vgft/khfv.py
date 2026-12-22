@@ -10,7 +10,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from .api import ApiError, KINDS
+from .api import ApiError, KINDS, NotPublished
 
 URL = "https://www.khfv.com.tw/pagepub/AppContent.aspx?GP=GP04.01"
 MARKET = ("800", "高雄市")
@@ -56,6 +56,8 @@ def parse(page: str, day: dt.date, kind: str, market: tuple[str, str] = MARKET) 
     for tr in re.findall(r'<tr class="CSS_AWG_Row[AB]">(.*?)</tr>', page, re.S):
         cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip()
                  for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+        if len(cells) == 8 and re.fullmatch(r"\d{4}/\d\d/\d\d", cells[0]) and cells[0] < f"{day:%Y/%m/%d}":
+            raise NotPublished(f"{where}：官網只有 {cells[0]} 的行情")
         if len(cells) != 8 or cells[0] != f"{day:%Y/%m/%d}":
             raise ApiError(f"{where}：表格欄位或日期不符：{cells}")
         _, code, name, *numbers = cells

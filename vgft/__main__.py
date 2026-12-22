@@ -46,6 +46,12 @@ def update(data: Path, start: dt.date, end: dt.date, source: str, only: set[str]
                 try:
                     rows += fetch(day, kind)
                     straight[name] = 0
+                except api.NotPublished as exc:
+                    if day < dt.datetime.now(TAIPEI).date():
+                        failures += 1
+                        logging.error("%s %s%s 抓取失敗：%s", day, name, label, exc)
+                    else:  # 當天凌晨官網尚未公布，屬正常情況
+                        logging.info("%s %s%s 尚未公布", day, name, label)
                 except (requests.RequestException, api.ApiError, ValueError) as exc:
                     failures += 1
                     straight[name] += 1

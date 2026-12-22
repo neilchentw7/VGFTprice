@@ -98,6 +98,17 @@ def test_kaohsiung_closed_wrong_date_or_changed():
         khfv.parse(kaohsiung_page(["2026/12/21", "FF1", "絲瓜", "1", "1", "1", "1", "1"]), DAY, "N04")
 
 
+def test_unpublished_today_is_not_a_failure_but_an_old_day_is(tmp_path, monkeypatch):
+    from vgft import __main__ as cli
+
+    page = kaohsiung_page(["2026/12/01", "FF1", "絲瓜", "1", "1", "1", "1", "1"])
+    monkeypatch.setattr(cli, "fetchers", lambda source: {"高雄": lambda day, kind: khfv.parse(page, day, kind)})
+    today = max(dt.datetime.now(cli.TAIPEI).date(), DAY)
+    assert cli.update(tmp_path, today, today, "official") == 0
+    past = dt.date(2026, 12, 2)
+    assert cli.update(tmp_path, past, past, "official") == 2
+
+
 def test_one_source_failing_does_not_block_others(tmp_path, monkeypatch):
     from vgft import __main__ as cli
 
