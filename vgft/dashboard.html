@@ -53,12 +53,13 @@ svg text{fill:var(--ink2);font-size:12px}
 <div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div></section>
 <div class="stack detail">
 <section class="card"><h2 id="name"></h2><p class="sub" id="scope"></p><div class="big" id="price"></div>
+<div id="fc" style="margin:8px 0 16px" hidden><table><thead><tr><th>模型預測</th><th>平均價</th><th>漲跌</th><th>可能範圍</th></tr></thead><tbody id="fcb"></tbody></table></div>
 <p class="sub">平均價（元／公斤）</p><div class="plot" id="p1"></div>
 <p class="sub" style="margin-top:16px">交易量（公噸）</p><div class="plot" id="p2"></div></section>
 <section class="card"><h2>各市場最新價格</h2><p class="sub">各市場最近一次成交，日期可能不同</p>
 <div class="scroll" style="max-height:420px"><table><thead><tr><th>市場</th><th>平均價</th><th>交易量（公斤）</th><th>日期</th></tr></thead><tbody id="mk"></tbody></table></div></section>
 </div></div>
-<p class="sub" style="margin-top:20px">資料來源：臺北農產運銷公司「單日交易行情」（台北一、二市）、高雄果菜運銷公司「行情查詢」、屏東市農會果菜市場「行情查詢」、台中果菜運銷公司「本日蔬果批發價」。僅供參考。屏東官網的水果約有一半的日子與前一交易日價量完全相同，僅宜參考；台中只公布最近一個交易日，通常晚一天。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。各市場休市日不同，選「全部市場」時，漲跌可能反映當天開市的市場不同。</p>
+<p class="sub" style="margin-top:20px">資料來源：臺北農產運銷公司「單日交易行情」（台北一、二市）、高雄果菜運銷公司「行情查詢」、屏東市農會果菜市場「行情查詢」、台中果菜運銷公司「本日蔬果批發價」。僅供參考。屏東官網的水果約有一半的日子與前一交易日價量完全相同，僅宜參考；台中只公布最近一個交易日，通常晚一天。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。各市場休市日不同，選「全部市場」時，漲跌可能反映當天開市的市場不同。預測由機器學習模型依歷史行情產生，沒有納入天氣或颱風；過去一年驗證，次日平均誤差約 14%、第 5 個交易日約 21%，實際價落在「可能範圍」內的比例約四分之三。預測只供單一市場檢視，不含台中與屏東水果。</p>
 </main>
 <script type="application/json" id="data">__DATA__</script>
 <script>
@@ -66,6 +67,7 @@ const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.g
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const f1=x=>x.toLocaleString('zh-TW',{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString('zh-TW');
 const md=d=>d.slice(5).replace('-','/');
+const HASF=D.crops.some(c=>c.f.length);
 let sort='value',dir=-1,sel=null;
 $('asof').textContent=`行情最新日期 ${D.dates.at(-1)}，看板產生於 ${D.generated}（台灣時間）。各市場最新：${D.markets.map((m,i)=>m+' '+(D.last[i]===D.dates.length-1?md(D.dates[D.last[i]]):md(D.dates[D.last[i]])+'（較舊）')).join('、')}`;
 D.markets.forEach((m,i)=>{const o=el('option',m);o.value=i;$('market').append(o)});
@@ -85,11 +87,12 @@ function rows(){
   return D.crops.filter(c=>(!k||c.k===k)&&(!q||c.n.includes(q))).map(c=>{
     const s=series(c,m);if(!s.length)return null;
     const n=s.at(-1),prev=s.at(-2),w=s.slice(-8,-1);
+    const F=c.f.find(x=>x[0]===m);
     const avg=w.length?w.reduce((a,x)=>a+x.p,0)/w.length:null;
-    return {c,s,name:c.n,p:n.p,q:n.q,d:n.d,value:n.p*n.q,day:prev?(n.p/prev.p-1)*100:null,week:avg?(n.p/avg-1)*100:null};
+    return {c,s,name:c.n,p:n.p,q:n.q,d:n.d,value:n.p*n.q,day:prev?(n.p/prev.p-1)*100:null,week:avg?(n.p/avg-1)*100:null,next:F&&n.d===D.last[m]?(F[1]/n.p-1)*100:null,F};
   }).filter(Boolean);
 }
-const COLS=[['name','品項'],['p','平均價'],['day','漲跌'],['week','較 7 日均'],['q','交易量（公斤）']];
+const COLS=[['name','品項'],['p','平均價'],['day','漲跌'],['week','較 7 日均'],...(HASF?[['next','預測次日']]:[]),['q','交易量（公斤）']];
 function render(){
   let all=rows();
   const last=Math.max(...all.map(r=>r.d)),old=all.filter(r=>r.d<last-5).length;
@@ -105,7 +108,8 @@ function render(){
     b.onclick=()=>{sel=r.c.c;render()};n.append(b);
     if(r.d<last)n.append(el('div',`${md(D.dates[r.d])} 成交`,'sub'));
     const day=el('td'),week=el('td');day.append(pct(r.day));week.append(pct(r.week));
-    tr.append(n,el('td',f1(r.p)),day,week,el('td',f0(r.q)));return tr}));
+    const next=el('td');next.append(pct(r.next));
+    tr.append(n,el('td',f1(r.p)),day,week,...(HASF?[next]:[]),el('td',f0(r.q)));return tr}));
   const cur=all.find(r=>r.c.c===sel);
   document.querySelector('.detail').hidden=!cur;
   if(cur)detail(cur);
@@ -115,6 +119,9 @@ function detail(r){
   $('name').textContent=r.name;
   $('scope').textContent=`${m<0?'全部市場加權平均':D.markets[m]}，${D.dates[r.d]}`;
   const unit=el('small',' 元／公斤 ');$('price').replaceChildren(f1(r.p),unit);unit.append(pct(r.day));
+  $('fc').hidden=r.next==null;
+  if(r.next!=null)$('fcb').replaceChildren(...[['下一個交易日',1],['第 5 個交易日',4]].map(([t,i])=>{const tr=el('tr'),c=el('td');
+    c.append(pct((r.F[i]/r.p-1)*100));tr.append(el('td',t),el('td',f1(r.F[i])),c,el('td',`${f1(r.F[i+1])}～${f1(r.F[i+2])}`));return tr}));
   plot($('p1'),s,x=>x.p,180,false,f1,'元／公斤');
   plot($('p2'),s,x=>x.q/1000,90,true,f1,'公噸');
   const latest=new Map();for(const x of r.c.r)if(!latest.has(x[1])||latest.get(x[1])[0]<=x[0])latest.set(x[1],x);

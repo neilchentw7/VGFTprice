@@ -47,3 +47,9 @@ def load(root: Path, days: int | None = None) -> pd.DataFrame:
     if not files:
         return pd.DataFrame(columns=COLUMNS)
     return pd.concat([pd.read_csv(f, dtype=TEXT) for f in files], ignore_index=True)
+
+
+def load_forecast(root: Path) -> pd.DataFrame | None:
+    """讀取最近一次的預測（forecast/年/日期.csv），沒有則為 None。"""
+    files = sorted((root / "forecast").glob("*/*.csv"))
+    return pd.read_csv(files[-1], dtype=TEXT) if files else None

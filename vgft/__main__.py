@@ -77,11 +77,26 @@ def main() -> int:
     build = sub.add_parser("build", help="產生看板 HTML")
     build.add_argument("--days", type=int, default=90, help="納入最近幾個有資料的日子")
     build.add_argument("--out", type=Path, default=ROOT / "dist" / "index.html")
+    fc = sub.add_parser("forecast", help="訓練模型並預測下一個與第五個交易日的平均價")
+    fc.add_argument("--force", action="store_true", help="沒有新行情也重新訓練")
+    bt = sub.add_parser("backtest", help="以逐期往前驗證檢查預測準確度")
+    bt.add_argument("--start", default="2025-12-01", help="測試期起始日 YYYY-MM-DD")
     args = parser.parse_args()
     if args.cmd == "update":
         start = args.start or args.end - dt.timedelta(days=args.days - 1)
         return 1 if update(args.data, start, args.end, args.source, args.only) else 0
-    dashboard.build(storage.load(args.data, args.days), args.out)
+    root = args.data.parent
+    if args.cmd in ("forecast", "backtest"):
+        from . import forecast  # 需要 lightgbm，只在用到時載入
+
+        if args.cmd == "forecast":
+            path = forecast.update(root, args.force)
+            logging.info("已產生 %s", path) if path else logging.info("沒有新行情，沿用上次預測")
+        else:
+            res = forecast.backtest(forecast.build_panel(forecast.load_history(root)), args.start)
+            print(forecast.report(res).to_string())
+        return 0
+    dashboard.build(storage.load(args.data, args.days), args.out, storage.load_forecast(root))
     logging.info("已產生 %s", args.out)
     return 0
 
