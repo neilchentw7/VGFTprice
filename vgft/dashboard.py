@@ -11,7 +11,7 @@ TEMPLATE = Path(__file__).with_name("dashboard.html")
 TAIPEI = dt.timezone(dt.timedelta(hours=8))
 
 
-def payload(df: pd.DataFrame, max_crops: int = 250) -> dict:
+def payload(df: pd.DataFrame, max_crops: int = 500) -> dict:
     """只收最近 10 個交易日有成交、且成交金額最高的品項，控制檔案大小。"""
     df = df[(df["quantity"] > 0) & (df["avg"] > 0)].copy()
     if df.empty:
