@@ -11,6 +11,9 @@ on:
       start:
         description: "回補起始日 YYYY-MM-DD（留空為最近 4 天）"
         required: false
+      only:
+        description: "只抓指定來源，例如 屏東（留空為全部）"
+        required: false
 
 permissions:
   contents: write
@@ -33,11 +36,12 @@ jobs:
       - name: 抓取官方行情
         env:
           START: ${{ inputs.start }}
+          ONLY: ${{ inputs.only }}
         run: |
           if [ -n "$START" ]; then
-            python -m vgft update --start "$START"
+            python -m vgft update --start "$START" --only "$ONLY"
           else
-            python -m vgft update
+            python -m vgft update --only "$ONLY"
           fi
       - name: 產生看板
         if: ${{ !cancelled() }}

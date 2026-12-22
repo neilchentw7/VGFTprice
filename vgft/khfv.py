@@ -48,8 +48,8 @@ class Client:
         return parse(resp.text, day, kind)
 
 
-def parse(page: str, day: dt.date, kind: str) -> list[dict]:
-    where = f"{day} 高雄市 {KINDS[kind]}"
+def parse(page: str, day: dt.date, kind: str, market: tuple[str, str] = MARKET) -> list[dict]:
+    where = f"{day} {market[1]} {KINDS[kind]}"
     if "WR1_1$Q_SAQD_QuotationDate_start" not in page:
         raise ApiError(f"{where}：找不到查詢表單，官網版面可能已變動")
     by_code: dict[str, dict] = {}
@@ -66,7 +66,7 @@ def parse(page: str, day: dt.date, kind: str) -> list[dict]:
         by_code[code] = {
             "date": day.isoformat(), "kind": kind, "crop_code": code,
             "crop_name": _clean_name(name),
-            "market_code": MARKET[0], "market_name": MARKET[1],
+            "market_code": market[0], "market_name": market[1],
             "upper": upper, "middle": middle, "lower": lower, "avg": avg, "quantity": quantity,
         }
     return list(by_code.values())

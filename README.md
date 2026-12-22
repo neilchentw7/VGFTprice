@@ -8,6 +8,8 @@
 |---|---|---|---|
 | [臺北農產運銷公司 單日交易行情](https://www.tapmc.com.tw/Pages/Trans/Price1)（`official`，預設） | 台北一市、二市 | 境外主機可用 | 已用真實資料驗證 |
 | [高雄果菜運銷公司 行情查詢](https://www.khfv.com.tw/pagepub/AppContent.aspx?GP=GP04.01)（`official`，預設） | 高雄市 | 境外主機可用 | 已用真實資料驗證 |
+| [屏東市農會果菜市場 行情查詢](http://www.ptf.org.tw/pagepub/AppContent.aspx?GP=GP04.01)（`official`） | 屏東市 | 只有 HTTP，由 GitHub Actions 抓取 | 部分品項官網連日公布相同價量 |
+| [台中果菜運銷公司 本日蔬果批發價](http://www.tcfv.com.tw/service_price.aspx)（`official`） | 台中市 | 只有 HTTP，由 GitHub Actions 抓取 | 只公布最近一個交易日，無法回補歷史 |
 | [農業部 農產品交易行情](https://data.gov.tw/dataset/8066)（`moa`） | 全台批發市場 | GitHub 與雲端主機連不上，需從台灣網路執行 | 程式已寫好，尚未用真實資料驗證 |
 
 更新頻率是「官方結帳公布後更新」，不是盤中逐筆報價。
@@ -16,7 +18,6 @@
 
 - 桃園：每日 PDF 有更新，但桃園欄的數字是台北二市與三重的平均，且沒有交易量。
 - 新北（三重、板橋）：官網拒絕自動連線。
-- 屏東、台中：網站仍在更新，但只提供未加密的 HTTP 連線，Claude 的雲端環境連不到。
 
 ## 使用
 

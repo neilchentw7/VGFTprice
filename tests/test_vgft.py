@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from vgft import api, dashboard, khfv, storage, tapmc
+from vgft import api, dashboard, khfv, ptf, storage, tapmc, tcfv
 
 DAY = dt.date(2026, 12, 22)
 
@@ -108,3 +108,44 @@ def test_one_source_failing_does_not_block_others(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "fetchers", lambda source: {"甲": broken, "乙": good})
     assert cli.update(tmp_path, DAY - dt.timedelta(days=3), DAY, "official") == 4
     assert len(storage.load(tmp_path)) == 8
+
+
+def pingtung_page(rows, page=1, pages=1, total=0):
+    body = "".join('<tr class="CSS_AWG_RowA">' + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    note = f"頁 {page}/ {pages} (共{total}筆)" if rows else ""
+    return f'<input name="WR1_1$Q_SAQD_QuotationDate_start$T">{body}{note}'
+
+
+def test_pingtung_reads_all_pages_and_splits_kinds(monkeypatch):
+    row = lambda code: ["2026/12/22", code, code, "3", "2", "1", "2", "10"]
+    client = ptf.Client()
+    client.start_page = "x"
+
+    def fake(page, target, argument, fields, pause):
+        if fields["WR1_1$Q_ItemType$C1"] == ptf.FRUIT:
+            return pingtung_page([row("A1")], 1, 1, 1)
+        return pingtung_page([row("LA1")], 2, 2, 2) if argument == "P#1" else pingtung_page([row("A1")], 1, 2, 2)
+
+    monkeypatch.setattr(client, "_post", fake)
+    assert [r["crop_code"] for r in client.fetch_day(DAY, "N05")] == ["A1"]
+    assert [r["crop_code"] for r in client.fetch_day(DAY, "N04")] == ["LA1"]
+    monkeypatch.setattr(client, "_post", lambda *a: pingtung_page([row("A1")], 1, 1, 9))
+    with pytest.raises(api.ApiError):
+        client.fetch_day(DAY, "N05")
+
+
+def test_taichung_uses_page_date_and_skips_closed():
+    def section(label, cells):
+        body = "<li> " + " ".join(f"<div>{c}</div>" for c in cells) + "</li>"
+        return f"<!--農產品交易行情({label})_Start-->{body}<!--農產品交易行情({label})_End-->"
+
+    page = ("<span>交易日期：</span> <span>115.12.21</span>"
+            + section("水果", ["11", "椰子", "16", "9.5", "7", "15.6", "1683"])
+            + section("蔬菜", ["rest", "休市", "0", "0", "0", "0", "0"]))
+    client = tcfv.Client()
+    client.page = page
+    assert client.fetch_day(DAY, "N05") == []
+    assert client.fetch_day(dt.date(2026, 12, 21), "N05")[0]["quantity"] == 1683
+    assert client.fetch_day(dt.date(2026, 12, 21), "N04") == []
+    with pytest.raises(api.ApiError):
+        tcfv.parse("<html>改版</html>", "N05")
