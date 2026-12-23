@@ -11,7 +11,20 @@ TEMPLATE = Path(__file__).with_name("dashboard.html")
 TAIPEI = dt.timezone(dt.timedelta(hours=8))
 
 
-def payload(df: pd.DataFrame, max_crops: int = 500, forecast: pd.DataFrame | None = None) -> dict:
+def in_season(history: pd.DataFrame, month: int, ratio: float = 1.1) -> set[str]:
+    """該月交易量達全年月平均 ratio 倍以上的品項代號。只用十二個月都有資料的年份，避免偏向某些月份。"""
+    when = history["date"].str
+    year, mon = when[:4], when[5:7].astype(int)
+    full = mon.groupby(year).nunique()
+    keep = year.isin(full.index[full == 12])
+    total = history[keep].groupby(["crop_code", mon[keep]])["quantity"].sum().unstack(fill_value=0)
+    if month not in total:
+        return set()
+    return set(total.index[total[month] >= ratio * total.sum(axis=1) / 12])
+
+
+def payload(df: pd.DataFrame, max_crops: int = 500, forecast: pd.DataFrame | None = None,
+            history: pd.DataFrame | None = None) -> dict:
     """只收最近 10 個交易日有成交、且成交金額最高的品項，控制檔案大小。"""
     df = df[(df["quantity"] > 0) & (df["avg"] > 0)].copy()
     if df.empty:
@@ -32,6 +45,7 @@ def payload(df: pd.DataFrame, max_crops: int = 500, forecast: pd.DataFrame | Non
             if newest.get(r.market_code) == r.date:
                 ahead.setdefault(r.crop_code, []).append(
                     [m_idx[r.market_code], r.h1, r.h1_low, r.h1_high, r.h5, r.h5_low, r.h5_high])
+    season = set() if history is None else in_season(history, int(dates[-1][5:7]))
     crops = []
     for code in top:
         part = df[df["crop_code"] == code]
@@ -40,7 +54,8 @@ def payload(df: pd.DataFrame, max_crops: int = 500, forecast: pd.DataFrame | Non
         # 各市場對同一代號的寫法略有不同，統一採用台北（代號 104、109）的名稱。
         taipei = part[part["market_code"].isin(["104", "109"])]
         last = (part if taipei.empty else taipei).iloc[-1]
-        crops.append({"c": code, "n": last["crop_name"], "k": last["kind"], "r": rows, "f": ahead.get(code, [])})
+        crops.append({"c": code, "n": last["crop_name"], "k": last["kind"], "r": rows, "f": ahead.get(code, []),
+                      "s": int(code in season)})
     return {
         "generated": dt.datetime.now(TAIPEI).strftime("%Y-%m-%d %H:%M"),
         "dates": dates,
@@ -50,7 +65,8 @@ def payload(df: pd.DataFrame, max_crops: int = 500, forecast: pd.DataFrame | Non
     }
 
 
-def build(df: pd.DataFrame, out: Path, forecast: pd.DataFrame | None = None) -> None:
-    data = json.dumps(payload(df, forecast=forecast), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+def build(df: pd.DataFrame, out: Path, forecast: pd.DataFrame | None = None,
+          history: pd.DataFrame | None = None) -> None:
+    data = json.dumps(payload(df, forecast=forecast, history=history), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data), encoding="utf-8")
