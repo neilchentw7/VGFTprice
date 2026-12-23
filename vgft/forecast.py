@@ -2,7 +2,7 @@
 
 預測目標是「對今天平均價的對數變動」，由兩個 LightGBM 樹狀模型加權混合，所有品項與市場共用：
 迴歸，以及分類（把漲跌幅分成九級，由各級機率推出中位數）。
-特徵只用到當天結帳後已知的資訊；市場以各自的交易日曆計算，不把休市日當成缺資料。
+特徵只用到當天結帳後已知的資訊，天氣只用到前一天；市場以各自的交易日曆計算，不把休市日當成缺資料。
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import storage
+from . import storage, weather
 
 HORIZONS = (1, 5)
 QUANTILES = (0.1, 0.9)
@@ -118,7 +118,7 @@ def _market_features(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     return f
 
 
-def build_panel(df: pd.DataFrame) -> pd.DataFrame:
+def build_panel(df: pd.DataFrame, daily_weather: pd.DataFrame | None = None) -> pd.DataFrame:
     """一列為某市場某品項某日，含特徵與未來 h 個交易日的對數變動 y{h}（尚未發生者為空值）。"""
     df = df[(df["avg"] > 0) & (df["quantity"] > 0) & df["market_code"].isin(MARKETS)]
     df = df[[k not in STALE for k in zip(df["market_code"], df["kind"])]]
@@ -170,6 +170,9 @@ def build_panel(df: pd.DataFrame) -> pd.DataFrame:
     panel["crop"] = panel["crop_code"].astype("category")
     panel["family"] = panel["_fam"].astype("category")
     panel = panel.drop(columns="_fam")
+    if daily_weather is not None:
+        dates = pd.Index(sorted(panel["date"].unique()))
+        panel = panel.join(weather.features(daily_weather, dates), on="date")
     floats = panel.select_dtypes("float64").columns.difference(["avg"])
     panel[floats] = panel[floats].astype("float32")
     return panel.sort_values(["date", "market_code", "crop_code"], ignore_index=True)
@@ -324,7 +327,7 @@ def update(root: Path, force: bool = False) -> Path | None:
         have = have[[k not in STALE for k in zip(have["market_code"], have["kind"])]]
         if _basis(have) == _basis(done):
             return None
-    out = predict(build_panel(df))
+    out = predict(build_panel(df, weather.load(root)))
     path = root / "forecast" / out["date"].max()[:4] / f"{out['date'].max()}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False, lineterminator="\n")

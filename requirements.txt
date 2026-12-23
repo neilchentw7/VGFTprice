@@ -2,3 +2,5 @@ requests>=2.31
 pandas>=2.0
 numpy>=1.26
 lightgbm>=4.5
+omfiles>=1.0
+s3fs>=2024.6
