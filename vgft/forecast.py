@@ -1,6 +1,8 @@
 """以機器學習預測下一個與第五個交易日的平均價。
 
-預測目標是「對今天平均價的對數變動」，所有品項與市場共用一個 LightGBM 模型。
+預測目標是「對今天平均價的對數變動」，由三種方法加權混合，所有品項與市場共用模型：
+迴歸（LightGBM）、分類（把漲跌幅分成九級，由各級機率推出中位數）、
+KNN（同類品項歷史上最相似的行情，後來怎麼走）。
 特徵只用到當天結帳後已知的資訊；市場以各自的交易日曆計算，不把休市日當成缺資料。
 """
 from __future__ import annotations
@@ -28,6 +30,13 @@ PARAMS = {
     "verbosity": -1, "seed": 7, "deterministic": True, "force_row_wise": True,
 }
 ROUNDS = 400
+# 主模型學得較慢、棵數較多，驗證期誤差較小；範圍上下限的模型沿用較快的設定。
+MAIN = {"learning_rate": 0.03, "feature_fraction": 0.5}
+MAIN_ROUNDS = 900
+CLASSES, CLASS_ROUNDS = 9, 130
+NEIGHBORS = 80
+# 迴歸、分類、KNN 的比例，以 2025 年 3～6 月與 7～11 月兩段驗證期選定，兩段結果相同。
+BLEND = {1: (0.8, 0.2, 0.0), 5: (0.6, 0.3, 0.1)}
 CATEGORICAL = ["market", "crop", "family"]
 KEYS = ["date", "market_code", "crop_code", "crop_name", "kind", "avg", "liquid"]
 
@@ -56,7 +65,7 @@ def _market_features(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     def wide(col):
         return df.pivot(index="date", columns="crop_code", values=col).sort_index()
 
-    avg, qty, up, low = (wide(c) for c in ("avg", "quantity", "upper", "lower"))
+    avg, qty, up, low, mid = (wide(c) for c in ("avg", "quantity", "upper", "lower", "middle"))
     p, q = np.log(avg), np.log(qty)
     last = p.ffill(limit=5)
     f = {"p": p}
@@ -73,6 +82,26 @@ def _market_features(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     f["spread"] = (up - low) / avg
     f["level"] = p
     f["volume"] = q
+    for n in (4, 6, 7, 8, 12):
+        f[f"ret{n}"] = p - last.shift(n)
+    for name, part in (("up", np.log(up.where(up > 0))), ("lo", np.log(low.where(low > 0))),
+                       ("mid", np.log(mid.where(mid > 0)))):
+        f[f"{name}_gap"] = part - p
+        f[f"{name}_dev5"] = part - part.rolling(5, min_periods=2).mean()
+        f[f"{name}_ret1"] = part - part.ffill(limit=5).shift(1)
+    f["vwap_dev5"] = p - np.log((avg * qty).rolling(5, min_periods=2).sum() / qty.rolling(5, min_periods=2).sum())
+    f["med_dev10"] = p - p.rolling(10, min_periods=3).median()
+    for n in (2, 8):
+        f[f"ewm_dev{n}"] = p - p.ewm(halflife=n, ignore_na=True).mean()
+    for n in (2, 5):
+        f[f"q{n}"] = q - q.ffill(limit=5).shift(n)
+    step = last.diff()
+    f["autocorr"] = ((step * step.shift(1)).rolling(40, min_periods=15).mean()
+                     / (step ** 2).rolling(40, min_periods=15).mean())
+    # 同品項過去在同一個星期幾之後的平均次日變動；shift(1) 確保結果當時已知。
+    weekday = pd.to_datetime(p.index).dayofweek
+    f["weekday_ret"] = (p.shift(-1) - p).clip(-1, 1).groupby(weekday).transform(
+        lambda x: x.shift(1).rolling(26, min_periods=6).mean())
     f["traded20"] = p.notna().astype(float).rolling(20, min_periods=20).sum()
 
     # 去年同期：364 天前的水準，以及去年同期接下來的走勢（皆為過去資料）。
@@ -133,6 +162,12 @@ def build_panel(df: pd.DataFrame) -> pd.DataFrame:
     usual = ordered.assign(rel=rel).groupby(["market_code", "crop_code"])["rel"].transform(
         lambda s: s.rolling(20, min_periods=5).mean())
     panel["rel_dev"] = rel - usual
+    levels = panel.pivot(index=["date", "crop_code"], columns="market_code", values="level")
+    keys = pd.MultiIndex.from_frame(panel[["date", "crop_code"]])
+    for code in ("109", "104", "800"):  # 與各主要市場（可晚一個交易日）的價差
+        if code in levels:
+            other = levels[code].groupby("crop_code").ffill(limit=1)
+            panel[f"vs_{code}"] = panel["level"] - other.reindex(keys).to_numpy()
     panel["market"] = panel["market_code"].astype("category")
     panel["crop"] = panel["crop_code"].astype("category")
     panel["family"] = panel["_fam"].astype("category")
@@ -156,6 +191,73 @@ def fit(train: pd.DataFrame, h: int, quantile: float | None = None, rounds: int 
     cols = features(train)
     data = lgb.Dataset(train[cols], train[f"y{h}"].clip(-1.5, 1.5), categorical_feature=CATEGORICAL)
     return lgb.train(params, data, rounds or ROUNDS)
+
+
+def classify(train: pd.DataFrame, test: pd.DataFrame, h: int) -> np.ndarray:
+    """把漲跌幅依歷史分布切成九級做分類，再由各級機率內插出中位數。"""
+    import lightgbm as lgb
+
+    y, cols = train[f"y{h}"], features(train)
+    inner = np.unique(np.quantile(y, np.linspace(0, 1, CLASSES + 1)[1:-1]))
+    n = len(inner) + 1
+    params = PARAMS | {"objective": "multiclass", "num_class": n, "learning_rate": 0.1, "num_leaves": 31}
+    data = lgb.Dataset(train[cols], np.searchsorted(inner, y), categorical_feature=CATEGORICAL)
+    prob = lgb.train(params, data, CLASS_ROUNDS).predict(test[cols])
+    low = np.r_[np.quantile(y, 0.01), inner]
+    high = np.r_[inner, np.quantile(y, 0.99)]
+    total = prob.cumsum(axis=1)
+    row = np.arange(len(prob))
+    k = (total >= 0.5).argmax(axis=1)
+    into = (0.5 - (total[row, k] - prob[row, k])) / prob[row, k]
+    return low[k] + (high[k] - low[k]) * into
+
+
+KNN_FEATURES = ["dev3", "dev5", "dev20", "ret1", "ret3", "rel_dev", "qdev5", "qdev20", "vol20",
+                "ly_level", "ly_next7", "spread", "other_dev5", "fam_dev5"]
+
+
+def neighbors(train: pd.DataFrame, test: pd.DataFrame, h: int) -> np.ndarray:
+    """同類品項中，近期走勢、量、季節最相似的 80 個歷史日子，取其後續漲跌的加權中位數。"""
+    def coords(df):
+        x = df[KNN_FEATURES].copy()
+        year, week = df["doy"] / 365.25 * 2 * np.pi, df["dow"] / 7 * 2 * np.pi
+        x["y1"], x["y2"] = np.sin(year), np.cos(year)
+        x["w1"], x["w2"] = np.sin(week) / 2, np.cos(week) / 2
+        return x
+
+    a, b = coords(train), coords(test)
+    center, scale = a.median(), (a.quantile(0.9) - a.quantile(0.1)) / 2.56 + 1e-6
+    a, b = (((x - center) / scale).clip(-4, 4).fillna(0).to_numpy("float32") for x in (a, b))
+    y = train[f"y{h}"].to_numpy()
+    out = np.full(len(test), np.nan)
+    pool = train.groupby("family", observed=True).indices
+    for family, rows in test.groupby("family", observed=True).indices.items():
+        past = pool.get(family)
+        if past is None or len(past) < 30:
+            continue
+        k = min(NEIGHBORS, len(past))
+        for i in range(0, len(rows), 2000):
+            part = rows[i:i + 2000]
+            dist = (b[part] ** 2).sum(1)[:, None] + (a[past] ** 2).sum(1)[None] - 2 * b[part] @ a[past].T
+            near = np.argpartition(dist, k - 1, axis=1)[:, :k]
+            weight = 1 / (np.sqrt(np.maximum(np.take_along_axis(dist, near, 1), 0)) + 0.5)
+            value = y[past][near]
+            order = np.argsort(value, axis=1)
+            value = np.take_along_axis(value, order, 1)
+            weight = np.take_along_axis(weight, order, 1).cumsum(axis=1)
+            out[part] = value[np.arange(len(part)), (weight >= weight[:, -1:] / 2).argmax(axis=1)]
+    return out
+
+
+def blended(train: pd.DataFrame, test: pd.DataFrame, h: int) -> pd.DataFrame:
+    """三種方法各自的預測與混合結果（model）；KNN 找不到足夠鄰居時以迴歸代替。"""
+    out = pd.DataFrame({"reg": fit(train, h, rounds=MAIN_ROUNDS, **MAIN).predict(test[features(test)])},
+                       index=test.index)
+    out["cls"] = classify(train, test, h)
+    out["knn"] = neighbors(train, test, h)
+    w = BLEND[h]
+    out["model"] = w[0] * out["reg"] + w[1] * out["cls"] + w[2] * out["knn"].fillna(out["reg"])
+    return out
 
 
 def usable(panel: pd.DataFrame, h: int, before: str) -> pd.DataFrame:
@@ -189,8 +291,8 @@ def backtest(panel: pd.DataFrame, start: str, months: int = 2, quantiles: bool =
                 continue
             train = usable(panel, h, lo)
             cols = features(panel)
-            res = test[KEYS + ["dev5", "volume"]].assign(h=h, actual=test[f"y{h}"], model=fit(train, h).predict(test[cols]),
-                                                         linear=linear_baseline(train, test, h))
+            res = test[KEYS + ["dev5", "volume"]].assign(
+                h=h, actual=test[f"y{h}"], linear=linear_baseline(train, test, h)).join(blended(train, test, h))
             if quantiles:
                 for name, a in zip(("low", "high"), QUANTILES):
                     res[name] = fit(train, h, a).predict(test[cols])
@@ -204,7 +306,8 @@ def score(res: pd.DataFrame) -> dict:
     y = res["actual"]
     weight = res["avg"] * np.exp(res["volume"])
     moved = y != 0
-    preds = {"不變": y * 0, "線性": res["linear"], "模型": res["model"]}
+    preds = {"不變": y * 0, "線性": res["linear"], "KNN": res["knn"].fillna(0), "分類": res["cls"],
+             "迴歸": res["reg"], "模型": res["model"]}
     out = {"筆數": len(res)}
     for name, pred in preds.items():
         err = np.abs(np.exp(pred - y) - 1) * 100
@@ -241,7 +344,7 @@ def predict(panel: pd.DataFrame) -> pd.DataFrame:
     for h in HORIZONS:
         train = usable(panel, h, "9999")
         cols = features(panel)
-        mid = fit(train, h).predict(now[cols])
+        mid = blended(train, now, h)["model"]
         low, high = (fit(train, h, a).predict(now[cols]) for a in QUANTILES)
         for name, value in (("", mid), ("_low", np.minimum(low, mid)), ("_high", np.maximum(high, mid))):
             out[f"h{h}{name}"] = (now["avg"] * np.exp(value)).round(1)
