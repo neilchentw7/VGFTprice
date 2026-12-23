@@ -102,7 +102,8 @@ def main() -> int:
             res = forecast.backtest(forecast.build_panel(forecast.load_history(root)), args.start)
             print(forecast.report(res).to_string())
         return 0
-    dashboard.build(storage.load(args.data, args.days), args.out, storage.load_forecast(root))
+    dashboard.build(storage.load(args.data, args.days), args.out, storage.load_forecast(root),
+                    storage.load_archive(root))
     logging.info("已產生 %s", args.out)
     return 0
 
