@@ -54,7 +54,8 @@ def test_stale_and_short_markets_are_left_out():
 
 
 def test_update_runs_only_on_new_prices_and_feeds_dashboard(tmp_path, monkeypatch):
-    monkeypatch.setattr(forecast, "ROUNDS", 5)
+    for name in ("ROUNDS", "MAIN_ROUNDS", "CLASS_ROUNDS"):
+        monkeypatch.setattr(forecast, name, 5)
     monkeypatch.setattr(forecast, "PARAMS", forecast.PARAMS | {"min_data_in_leaf": 5})
     df = prices()
     for day, part in df.groupby("date"):
@@ -71,3 +72,21 @@ def test_update_runs_only_on_new_prices_and_feeds_dashboard(tmp_path, monkeypatc
     assert all(len(c["f"]) == 2 for c in crops)
     stale = saved.assign(date="2025-12-31")
     assert all(c["f"] == [] for c in dashboard.payload(df, forecast=stale)["crops"])
+
+
+def test_classes_recover_a_clear_relation(monkeypatch):
+    """漲多回落、跌深反彈的資料，分類模型推出的中位數應落在正確的方向與幅度。"""
+    monkeypatch.setattr(forecast, "PARAMS", forecast.PARAMS | {"min_data_in_leaf": 5})
+    rng = np.random.default_rng(1)
+    n = 2000
+    side = np.where(np.arange(n) % 2, 1.0, -1.0)
+    df = pd.DataFrame({"dev5": side * 0.3 + rng.normal(0, 0.01, n), "y1": -side * 0.2 + rng.normal(0, 0.02, n)})
+    df = df.assign(**{c: pd.Categorical(["A"] * n) for c in forecast.CATEGORICAL})
+    got = forecast.classify(df.iloc[:1500], df.iloc[1500:], 1)
+    assert got == pytest.approx(-side[1500:] * 0.2, abs=0.05)
+
+
+def test_weather_is_only_used_for_the_longer_horizon():
+    panel = pd.DataFrame(columns=["dev5", "wx_rain7_plain", "y1", "y5"])
+    assert forecast.features(panel, 1) == ["dev5"]
+    assert forecast.features(panel, 5) == ["dev5", "wx_rain7_plain"]

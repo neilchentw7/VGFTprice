@@ -24,7 +24,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       site: ${{ steps.site.outputs.artifact_id }}
     steps:
@@ -45,10 +45,15 @@ jobs:
           else
             python -m vgft update --only "$ONLY"
           fi
+      - name: 抓取產地天氣
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m vgft weather
       - name: 預測後續價格（有新行情才重訓）
         if: ${{ !cancelled() }}
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: python -m vgft forecast
       - name: 產生看板
         if: ${{ !cancelled() }}
@@ -65,7 +70,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          if [ -d forecast ]; then git add forecast; fi
+          for dir in forecast weather; do if [ -d "$dir" ]; then git add "$dir"; fi; done
           git diff --cached --quiet && exit 0
           git commit -m "data: 更新行情 $(TZ=Asia/Taipei date '+%F %H:%M')"
           git pull --rebase
