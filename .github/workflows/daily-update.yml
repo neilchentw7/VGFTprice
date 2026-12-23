@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      pages: ${{ steps.site.outputs.pages }}
+      site: ${{ steps.site.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,15 +70,9 @@ jobs:
           git commit -m "data: 更新行情 $(TZ=Asia/Taipei date '+%F %H:%M')"
           git pull --rebase
           git push
-      - name: 檢查是否已開啟 GitHub Pages
-        id: site
-        # 開啟 Pages 之前略過發布，避免每次執行都顯示失敗。
-        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "pages=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
-        if: ${{ !cancelled() && steps.site.outputs.pages == 'true' }}
+        id: site
+        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
         with:
           path: dist
 
@@ -86,7 +80,7 @@ jobs:
     name: 發布網站
     needs: update
     # 個別市場抓取失敗時 update 會標示失敗，但看板仍要發布。
-    if: ${{ !cancelled() && needs.update.outputs.pages == 'true' }}
+    if: ${{ !cancelled() && needs.update.outputs.site != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

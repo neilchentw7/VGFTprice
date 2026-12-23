@@ -70,4 +70,4 @@ python -m vgft backtest          # 逐期往前驗證（約 15～20 分鐘）
 
 ## 公開網站
 
-看板會隨每次更新發布到 <https://neilchentw7.github.io/VGFTprice/>。首次使用需在 GitHub 的 Settings → Pages，把 Source 設為「GitHub Actions」；尚未開啟時，流程會略過發布。免費方案只有公開的程式庫能使用 GitHub Pages。
+看板會隨每次更新發布到 <https://neilchentw7.github.io/VGFTprice/>。首次使用需在 GitHub 的 Settings → Pages，把 Source 設為「GitHub Actions」；尚未開啟時，「發布網站」這一步會失敗，但不影響行情更新。免費方案只有公開的程式庫能使用 GitHub Pages。
