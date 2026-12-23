@@ -11,7 +11,7 @@ TEMPLATE = Path(__file__).with_name("dashboard.html")
 TAIPEI = dt.timezone(dt.timedelta(hours=8))
 
 
-def payload(df: pd.DataFrame, max_crops: int = 500) -> dict:
+def payload(df: pd.DataFrame, max_crops: int = 500, forecast: pd.DataFrame | None = None) -> dict:
     """只收最近 10 個交易日有成交、且成交金額最高的品項，控制檔案大小。"""
     df = df[(df["quantity"] > 0) & (df["avg"] > 0)].copy()
     if df.empty:
@@ -24,6 +24,14 @@ def payload(df: pd.DataFrame, max_crops: int = 500) -> dict:
     markets = df.drop_duplicates("market_code", keep="last").sort_values("market_code")
     d_idx = {d: i for i, d in enumerate(dates)}
     m_idx = {m: i for i, m in enumerate(markets["market_code"])}
+    ahead: dict[str, list] = {}
+    if forecast is not None:
+        # 行情已更新但預測還沒跟上的市場不顯示，以免拿舊預測比新價格。
+        newest = dict(zip(markets["market_code"], markets["date"]))
+        for r in forecast.itertuples():
+            if newest.get(r.market_code) == r.date:
+                ahead.setdefault(r.crop_code, []).append(
+                    [m_idx[r.market_code], r.h1, r.h1_low, r.h1_high, r.h5, r.h5_low, r.h5_high])
     crops = []
     for code in top:
         part = df[df["crop_code"] == code]
@@ -32,7 +40,7 @@ def payload(df: pd.DataFrame, max_crops: int = 500) -> dict:
         # 各市場對同一代號的寫法略有不同，統一採用台北（代號 104、109）的名稱。
         taipei = part[part["market_code"].isin(["104", "109"])]
         last = (part if taipei.empty else taipei).iloc[-1]
-        crops.append({"c": code, "n": last["crop_name"], "k": last["kind"], "r": rows})
+        crops.append({"c": code, "n": last["crop_name"], "k": last["kind"], "r": rows, "f": ahead.get(code, [])})
     return {
         "generated": dt.datetime.now(TAIPEI).strftime("%Y-%m-%d %H:%M"),
         "dates": dates,
@@ -42,7 +50,7 @@ def payload(df: pd.DataFrame, max_crops: int = 500) -> dict:
     }
 
 
-def build(df: pd.DataFrame, out: Path) -> None:
-    data = json.dumps(payload(df), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+def build(df: pd.DataFrame, out: Path, forecast: pd.DataFrame | None = None) -> None:
+    data = json.dumps(payload(df, forecast=forecast), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data), encoding="utf-8")

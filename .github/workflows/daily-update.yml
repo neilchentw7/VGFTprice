@@ -25,6 +25,8 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      site: ${{ steps.site.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +45,11 @@ jobs:
           else
             python -m vgft update --only "$ONLY"
           fi
+      - name: 預測後續價格（有新行情才重訓）
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m vgft forecast
       - name: 產生看板
         if: ${{ !cancelled() }}
         run: python -m vgft build
@@ -52,12 +59,36 @@ jobs:
           name: dashboard
           path: dist/index.html
       - name: 儲存新資料
-        if: ${{ !cancelled() }}
+        # 只有預設分支的執行才寫回，避免開發分支與每日資料互相衝突。
+        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
+          if [ -d forecast ]; then git add forecast; fi
           git diff --cached --quiet && exit 0
           git commit -m "data: 更新行情 $(TZ=Asia/Taipei date '+%F %H:%M')"
           git pull --rebase
           git push
+      - uses: actions/upload-pages-artifact@v5
+        id: site
+        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
+        with:
+          path: dist
+
+  publish:
+    name: 發布網站
+    needs: update
+    # 個別市場抓取失敗時 update 會標示失敗，但看板仍要發布。
+    if: ${{ !cancelled() && needs.update.outputs.site != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
