@@ -1,8 +1,7 @@
 """以機器學習預測下一個與第五個交易日的平均價。
 
-預測目標是「對今天平均價的對數變動」，由三種方法加權混合，所有品項與市場共用模型：
-迴歸（LightGBM）、分類（把漲跌幅分成九級，由各級機率推出中位數）、
-KNN（同類品項歷史上最相似的行情，後來怎麼走）。
+預測目標是「對今天平均價的對數變動」，由兩個 LightGBM 樹狀模型加權混合，所有品項與市場共用：
+迴歸，以及分類（把漲跌幅分成九級，由各級機率推出中位數）。
 特徵只用到當天結帳後已知的資訊；市場以各自的交易日曆計算，不把休市日當成缺資料。
 """
 from __future__ import annotations
@@ -34,9 +33,8 @@ ROUNDS = 400
 MAIN = {"learning_rate": 0.03, "feature_fraction": 0.5}
 MAIN_ROUNDS = 900
 CLASSES, CLASS_ROUNDS = 9, 130
-NEIGHBORS = 80
-# 迴歸、分類、KNN 的比例，以 2025 年 3～6 月與 7～11 月兩段驗證期選定，兩段結果相同。
-BLEND = {1: (0.8, 0.2, 0.0), 5: (0.6, 0.3, 0.1)}
+# 分類所占比例，以 2025 年 3～6 月與 7～11 月兩段驗證期選定。
+CLASS_WEIGHT = {1: 0.2, 5: 0.3}
 CATEGORICAL = ["market", "crop", "family"]
 KEYS = ["date", "market_code", "crop_code", "crop_name", "kind", "avg", "liquid"]
 
@@ -212,51 +210,13 @@ def classify(train: pd.DataFrame, test: pd.DataFrame, h: int) -> np.ndarray:
     return low[k] + (high[k] - low[k]) * into
 
 
-KNN_FEATURES = ["dev3", "dev5", "dev20", "ret1", "ret3", "rel_dev", "qdev5", "qdev20", "vol20",
-                "ly_level", "ly_next7", "spread", "other_dev5", "fam_dev5"]
-
-
-def neighbors(train: pd.DataFrame, test: pd.DataFrame, h: int) -> np.ndarray:
-    """同類品項中，近期走勢、量、季節最相似的 80 個歷史日子，取其後續漲跌的加權中位數。"""
-    def coords(df):
-        x = df[KNN_FEATURES].copy()
-        year, week = df["doy"] / 365.25 * 2 * np.pi, df["dow"] / 7 * 2 * np.pi
-        x["y1"], x["y2"] = np.sin(year), np.cos(year)
-        x["w1"], x["w2"] = np.sin(week) / 2, np.cos(week) / 2
-        return x
-
-    a, b = coords(train), coords(test)
-    center, scale = a.median(), (a.quantile(0.9) - a.quantile(0.1)) / 2.56 + 1e-6
-    a, b = (((x - center) / scale).clip(-4, 4).fillna(0).to_numpy("float32") for x in (a, b))
-    y = train[f"y{h}"].to_numpy()
-    out = np.full(len(test), np.nan)
-    pool = train.groupby("family", observed=True).indices
-    for family, rows in test.groupby("family", observed=True).indices.items():
-        past = pool.get(family)
-        if past is None or len(past) < 30:
-            continue
-        k = min(NEIGHBORS, len(past))
-        for i in range(0, len(rows), 2000):
-            part = rows[i:i + 2000]
-            dist = (b[part] ** 2).sum(1)[:, None] + (a[past] ** 2).sum(1)[None] - 2 * b[part] @ a[past].T
-            near = np.argpartition(dist, k - 1, axis=1)[:, :k]
-            weight = 1 / (np.sqrt(np.maximum(np.take_along_axis(dist, near, 1), 0)) + 0.5)
-            value = y[past][near]
-            order = np.argsort(value, axis=1)
-            value = np.take_along_axis(value, order, 1)
-            weight = np.take_along_axis(weight, order, 1).cumsum(axis=1)
-            out[part] = value[np.arange(len(part)), (weight >= weight[:, -1:] / 2).argmax(axis=1)]
-    return out
-
-
 def blended(train: pd.DataFrame, test: pd.DataFrame, h: int) -> pd.DataFrame:
-    """三種方法各自的預測與混合結果（model）；KNN 找不到足夠鄰居時以迴歸代替。"""
+    """迴歸與分類各自的預測，以及混合結果（model）。"""
     out = pd.DataFrame({"reg": fit(train, h, rounds=MAIN_ROUNDS, **MAIN).predict(test[features(test)])},
                        index=test.index)
     out["cls"] = classify(train, test, h)
-    out["knn"] = neighbors(train, test, h)
-    w = BLEND[h]
-    out["model"] = w[0] * out["reg"] + w[1] * out["cls"] + w[2] * out["knn"].fillna(out["reg"])
+    w = CLASS_WEIGHT[h]
+    out["model"] = (1 - w) * out["reg"] + w * out["cls"]
     return out
 
 
@@ -306,7 +266,7 @@ def score(res: pd.DataFrame) -> dict:
     y = res["actual"]
     weight = res["avg"] * np.exp(res["volume"])
     moved = y != 0
-    preds = {"不變": y * 0, "線性": res["linear"], "KNN": res["knn"].fillna(0), "分類": res["cls"],
+    preds = {"不變": y * 0, "線性": res["linear"], "分類": res["cls"],
              "迴歸": res["reg"], "模型": res["model"]}
     out = {"筆數": len(res)}
     for name, pred in preds.items():

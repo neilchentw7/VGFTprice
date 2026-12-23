@@ -74,19 +74,13 @@ def test_update_runs_only_on_new_prices_and_feeds_dashboard(tmp_path, monkeypatc
     assert all(c["f"] == [] for c in dashboard.payload(df, forecast=stale)["crops"])
 
 
-def test_neighbors_return_the_outcome_of_similar_days():
-    """跌深後反彈、漲多後回落的資料，KNN 應學到相反方向；沒有同類歷史的品項則不猜。"""
+def test_classes_recover_a_clear_relation(monkeypatch):
+    """漲多回落、跌深反彈的資料，分類模型推出的中位數應落在正確的方向與幅度。"""
+    monkeypatch.setattr(forecast, "PARAMS", forecast.PARAMS | {"min_data_in_leaf": 5})
     rng = np.random.default_rng(1)
-    n = 400
-    df = pd.DataFrame({c: rng.normal(0, 0.01, n) for c in forecast.KNN_FEATURES})
+    n = 2000
     side = np.where(np.arange(n) % 2, 1.0, -1.0)
-    df["dev5"] = side * 0.3
-    df = df.assign(y1=-side * 0.2, doy=100, dow=2, family=["LA"] * (n - 2) + ["ZZ"] * 2)
-    got = forecast.neighbors(df.iloc[:300], df.iloc[300:], 1)
-    assert got[:-2] == pytest.approx(-side[300:-2] * 0.2)
-    assert np.isnan(got[-2:]).all()
-
-
-def test_blend_weights_cover_every_horizon():
-    for h in forecast.HORIZONS:
-        assert sum(forecast.BLEND[h]) == pytest.approx(1)
+    df = pd.DataFrame({"dev5": side * 0.3 + rng.normal(0, 0.01, n), "y1": -side * 0.2 + rng.normal(0, 0.02, n)})
+    df = df.assign(**{c: pd.Categorical(["A"] * n) for c in forecast.CATEGORICAL})
+    got = forecast.classify(df.iloc[:1500], df.iloc[1500:], 1)
+    assert got == pytest.approx(-side[1500:] * 0.2, abs=0.05)
