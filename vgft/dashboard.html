@@ -4,44 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>蔬果批發行情監控</title>
-<meta name="claude:search" content="台灣蔬果批發（拍賣）行情看板：可依市場、類別與品項查詢平均價、漲跌、較七日均變化與交易量，並查看走勢圖與各市場最新價格。Taiwan wholesale fruit and vegetable price dashboard.">
+<meta name="claude:search" content="日系可愛蔬果插圖風格的台灣蔬果批發（拍賣）行情看板：可依市場、類別與品項查詢平均價、漲跌、較七日均變化與交易量，並查看走勢圖與各市場最新價格。Taiwan wholesale fruit and vegetable price dashboard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='37' rx='27' ry='23' fill='%23ee5a45'/%3E%3Cpath d='M32 24l-14-6 12-1 2-10 3 10 12 1z' fill='%234f9d3f'/%3E%3Ccircle cx='23' cy='39' r='3.5'/%3E%3Ccircle cx='41' cy='39' r='3.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;800&display=swap">
 <style>
-:root{color-scheme:light;--page:#f6f6f4;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e0;--series:#257de0;--wash:#eef4fc;--up:#c22f30;--down:#006c10}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--series:#338ced;--wash:#1d2a3a;--up:#f08081;--down:#4cc760}}
-:root[data-theme="dark"]{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--series:#338ced;--wash:#1d2a3a;--up:#f08081;--down:#4cc760}
-*{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}
-.sub{color:var(--ink2);font-size:13px;margin:0}
-.filters{display:flex;flex-wrap:wrap;gap:8px 12px;margin:18px 0}
-.filters label{font-size:13px;color:var(--ink2);display:grid;gap:2px}
-select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:38px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.stack{display:grid;gap:16px;min-width:0}
-.scroll{overflow:auto;max-height:760px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+:root{color-scheme:light;--sky:#a9def0;--sky2:#e2f6f3;--hill:#a5d46f;--hill2:#c0e28d;--page:#dff0bd;--surface:#fffefa;--ink:#40302a;--ink2:#75615a;--line:#ece2d2;--series:#7a56c2;--fill:#7a56c21f;--wash:#fff0c4;--up:#c62f2f;--down:#17713a;--wood:#d79a5b;--wood2:#b87a40;--stripe:#ee6352;--cloth:#fffaf0;--tag:#fff6d8;--shade:#8aa85a55;--cloud:#fff}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--sky:#1d2a52;--sky2:#35437a;--hill:#2c5a3c;--hill2:#26503a;--page:#1b3529;--surface:#262a31;--ink:#f7efe2;--ink2:#c0b6a9;--line:#434750;--series:#b79df5;--fill:#b79df526;--wash:#4a4130;--up:#ff9a8f;--down:#7fd693;--wood:#8f623a;--wood2:#6d4727;--stripe:#c24d44;--cloth:#e9dfcc;--tag:#3a352b;--shade:#0005;--cloud:#53639b}}
+:root[data-theme="dark"]{color-scheme:dark;--sky:#1d2a52;--sky2:#35437a;--hill:#2c5a3c;--hill2:#26503a;--page:#1b3529;--surface:#262a31;--ink:#f7efe2;--ink2:#c0b6a9;--line:#434750;--series:#b79df5;--fill:#b79df526;--wash:#4a4130;--up:#ff9a8f;--down:#7fd693;--wood:#8f623a;--wood2:#6d4727;--stripe:#c24d44;--cloth:#e9dfcc;--tag:#3a352b;--shade:#0005;--cloud:#53639b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 "Chiron GoRound TC","Zen Maru Gothic","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,5vw,46px);font-weight:800;line-height:1.1;margin:0}h2{font-size:20px;font-weight:800;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:14px;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px;position:relative}
+header{position:relative;overflow:hidden;background:linear-gradient(var(--sky),var(--sky2) 80%)}
+.awning{display:block;width:100%;height:46px;position:relative}
+.scene{position:absolute;inset:auto 0 0;width:100%;height:55%}
+.cloud{position:absolute;overflow:visible;fill:var(--cloud);opacity:.85;width:130px;animation:drift 26s ease-in-out infinite alternate}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px;padding-block:20px 6px}
+.top .sub{color:var(--ink);margin-top:6px;max-width:62ch}
+.say{position:relative;background:var(--surface);border-radius:22px;padding:12px 20px;font-weight:700;margin:0 0 10px}
+.say:after{content:"";position:absolute;left:44px;bottom:-11px;border:12px solid transparent;border-top-color:var(--surface);border-bottom:0}
+.shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding-bottom:22px}
+.who{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.who .ic{width:min(100px,86%);height:auto;margin-bottom:-3px;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.37s)}
+.who:hover .ic,.who.on .ic{animation:hop .75s ease-in-out infinite}
+.who i{align-self:stretch;height:13px;background:var(--wood);border-bottom:4px solid var(--wood2)}
+.who:first-child i{border-radius:8px 0 0 8px}.who:last-child i{border-radius:0 8px 8px 0}
+.tag{background:var(--tag);border-radius:4px 4px 14px 14px;padding:6px 8px 8px;width:calc(100% - 12px);text-align:center;font-size:14px;line-height:1.35;transform-origin:50% 0}
+.who:hover .tag{animation:swing .8s ease-in-out}
+.who.on .tag{background:var(--wash);box-shadow:inset 0 0 0 2.5px var(--stripe)}
+.tag span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tag b{display:block;font-size:19px;font-weight:800}
+main{padding-block:6px 48px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}
+.filters label{font-size:14px;font-weight:700;display:grid;gap:4px}
+select,input{font:inherit;font-weight:500;font-size:16px;color:var(--ink);background:var(--surface);border:2px solid transparent;border-radius:16px;padding:8px 12px;min-height:46px;width:100%}
+select:hover,input:hover{border-color:var(--wood)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--surface);border-radius:26px;padding:20px;box-shadow:0 6px 0 var(--shade)}
+.stack{display:grid;gap:20px}
+.scroll{overflow:auto;max-height:860px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:6px 7px;text-align:right;border-bottom:2px dotted var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal}
-th{position:sticky;top:0;background:var(--surface);font-size:13px;color:var(--ink2);font-weight:500}
+th{background:var(--surface);font-size:14px;color:var(--ink2);font-weight:700}
+#head th{position:sticky;top:0;z-index:1}
 th button,td button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
-td button:hover{text-decoration:underline}
-tr.on td{background:var(--wash)}
+.nm{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;width:100%}
+.nm .ic{width:38px;height:38px;flex:none}
+#list tr:hover .ic,#list tr.on .ic{animation:wiggle .6s ease-in-out}
+#list tr.on td{background:var(--wash)}
+.nm+.sub{padding-left:48px;margin-top:-10px}
 .up{color:var(--up)}.down{color:var(--down)}
-.big{font-size:32px;font-weight:600}.big small{font-size:14px;font-weight:400;color:var(--ink2)}
-.plot{position:relative;margin-top:8px}svg{display:block;width:100%;overflow:visible}
-svg text{fill:var(--ink2);font-size:12px}
-.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px #0002}
-.tip b{display:block;font-size:15px}
-:focus-visible{outline:2px solid var(--series);outline-offset:2px}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.detail{order:-1}.scroll{max-height:520px}}
+.hero{display:flex;align-items:center;gap:16px}
+.hero .ic{width:104px;height:104px;flex:none;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite}
+.hero h2{font-size:24px;line-height:1.2}
+.big{font-size:38px;font-weight:800;line-height:1.2}.big small{font-size:15px;font-weight:700;color:var(--ink2)}
+#fc{margin:14px 0 4px;background:var(--wash);border-radius:18px;padding:8px 10px}#fc th{background:none}#fc tr:last-child td{border:0}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;gap:8px;font-size:14px;margin-top:6px}
+.bar span:last-child{display:flex;align-items:center;gap:8px;font-weight:700}.bar i{height:16px;border-radius:0 6px 6px 0;background:var(--series)}.bar.base i{background:var(--ink2);opacity:.45}
+.acc{margin:12px 0 0;font-size:15px}.acc b{font-size:22px;font-weight:800;margin-right:4px}
+#fc .sub{padding:4px 7px 2px;color:var(--ink)}
+.lab{font-weight:700;margin:16px 0 0}
+.plot{position:relative;margin-top:6px}.plot svg.g{display:block;width:100%;overflow:visible}
+.plot text{fill:var(--ink2);font-size:13px}
+.draw{stroke-dasharray:1;animation:draw .9s ease-out}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:12px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.tip b{display:block;font-size:16px}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}#list .eye,.plot .eye{animation:none}
+footer{font-size:14px;color:var(--ink);max-width:78ch;margin-top:28px;line-height:1.75}
+:focus-visible{outline:3px solid var(--series);outline-offset:2px}
+@keyframes bob{50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes hop{0%,100%{transform:scale(1.06,.93)}45%{transform:translateY(-15px) scale(.97,1.05)}}
+@keyframes wiggle{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@keyframes swing{25%{transform:rotate(5deg)}60%{transform:rotate(-4deg)}}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes drift{to{transform:translateX(70px)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.detail{order:-1}.scroll{max-height:640px}}
+@media(max-width:720px){
+.shelf{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}.who:nth-child(4) i{border-radius:0 8px 8px 0}.who:nth-child(5) i{border-radius:8px 0 0 8px}
+.tag{font-size:13px;padding-inline:4px;width:calc(100% - 6px)}.tag b{font-size:17px}
+.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px 14px}
+#board,#board tbody{display:block}#board thead{display:block;position:sticky;top:0;z-index:1;background:var(--surface);padding-bottom:6px}
+#head{display:flex;flex-wrap:wrap;gap:6px}#head th{position:static;border:0;padding:0}#head button{background:var(--page);color:var(--ink);border-radius:14px;padding:0 11px;min-height:36px}
+#list tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:2px dotted var(--line);padding:6px 4px;border-radius:12px}
+#list tr.on{background:var(--wash)}#list td{border:0;padding:0 4px;text-align:left;font-size:14px}
+#list td:first-child{grid-column:1/-1}#list td[data-l]:before{content:attr(data-l);display:block;font-size:13px;color:var(--ink2)}
+.hero .ic{width:84px;height:84px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
 </style>
 </head>
 <body>
-<main>
-<h1>蔬果批發行情監控</h1>
-<p class="sub" id="asof"></p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-tomato" viewBox="0 0 64 64"><ellipse cx="32" cy="37" rx="26" ry="22" fill="var(--c,#ee5a45)"/><path d="M57 32a26 22 0 0 1-44 21 30 24 0 0 0 44-21z" fill="#0001"/><ellipse cx="18" cy="28" rx="5" ry="3.5" fill="#fff8" transform="rotate(-35 18 28)"/><path d="M32 18c-5-4-11-3-14 0 5 0 7 2 8 6 3-2 4-3 6-5 2 2 3 3 6 5 1-4 3-6 8-6-3-3-9-4-14 0l1-9h-3z" fill="#4f9d3f"/></symbol><symbol id="i-apple" viewBox="0 0 64 64"><path d="M32 20c-9-7-26-3-26 15 0 14 10 25 18 25 4 0 5-2 8-2s4 2 8 2c8 0 18-11 18-25 0-18-17-22-26-15z" fill="var(--c,#e2494b)"/><path d="M57 29c5 16-7 31-17 31-4 0-5-2-8-2 14 1 24-12 25-29z" fill="#0001"/><ellipse cx="15" cy="29" rx="4" ry="6" fill="#fff8" transform="rotate(25 15 29)"/><path d="M32 21c0-6 1-10 4-14" stroke="#7b5436" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M36 13c4-8 12-8 16-6-2 7-9 10-16 6z" fill="#5cab48"/></symbol><symbol id="i-cabbage" viewBox="0 0 64 64"><circle cx="32" cy="35" r="27" fill="#7fbe54"/><path d="M8 30C12 12 30 6 36 10c14 0 22 12 20 22 0 16-10 26-24 26S8 46 8 30z" fill="var(--c,#b4dd77)"/><path d="M32 12c-3 6-4 10-4 15M30 21c-6-2-10-1-14 3M30 20c6-3 11-2 16 3" stroke="#f3fbdc" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol><symbol id="i-leafy" viewBox="0 0 64 64"><path d="M32 34C20 34 6 30 7 18 8 9 18 8 21 12c1-9 21-9 22 0 3-4 13-3 14 6 1 12-13 16-25 16z" fill="var(--c,#58aa47)"/><path d="M32 8v22M20 18l9 13M44 18l-9 13" stroke="#d7efb0" stroke-width="2.5" stroke-linecap="round"/><path d="M19 30c3 5 0 10-1 17-1 9 5 13 14 13s15-4 14-13c-1-7-4-12-1-17-4 2-8 3-13 3s-9-1-13-3z" fill="#eef8d8"/><path d="M25 57c-3-3-3-8-2-11M39 57c3-3 3-8 2-11" stroke="#c9e2a0" stroke-width="2" fill="none"/></symbol><symbol id="i-carrot" viewBox="0 0 64 64"><path d="M32 18C28 8 20 6 17 8c1 6 7 10 13 12M32 18c0-9 0-13 0-15M33 18c3-9 11-12 15-10-1 6-8 10-13 12" stroke="#5cab48" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M32 17c14 0 20 6 18 15-3 14-10 29-18 29S17 46 14 32c-2-9 4-15 18-15z" fill="var(--c,#f58a35)"/><path d="M17 41h7M42 50h-6M47 38h-5" stroke="#d96c1d" stroke-width="2.5" stroke-linecap="round"/></symbol><symbol id="i-daikon" viewBox="0 0 64 64"><path d="M32 18C28 8 20 5 15 8c2 7 9 10 15 12M32 18V3M33 18c3-9 12-13 17-10-2 7-9 10-15 12" stroke="#5cab48" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M32 16c13 0 18 5 17 15-1 16-8 30-17 30S16 47 15 31c-1-10 4-15 17-15z" fill="var(--c,#fffdf4)" stroke="#d9dcc0" stroke-width="1.5"/><path d="M16 25c4-7 28-7 32 0-1-6-6-9-16-9s-15 3-16 9z" fill="#c4e39a"/></symbol><symbol id="i-corn" viewBox="0 0 64 64"><path d="M32 4c12 0 17 14 17 28S43 60 32 60 15 46 15 32 20 4 32 4z" fill="var(--c,#ffd34d)"/><path d="M22 14h20M18 22h28M26 8v14M38 8v14M32 5v17" stroke="#eab02c" stroke-width="2"/><path d="M12 28c-6 18 4 33 20 33-9-8-13-19-20-33zM52 28c6 18-4 33-20 33 9-8 13-19 20-33z" fill="#69b34c"/></symbol><symbol id="i-eggplant" viewBox="0 0 64 64"><path d="M32 13c10 0 13 7 14 16 1 7 6 10 6 17 0 9-9 15-20 15S12 55 12 46c0-7 5-10 6-17 1-9 4-16 14-16z" fill="var(--c,#7d57b5)"/><ellipse cx="21" cy="37" rx="3" ry="7" fill="#fff6" transform="rotate(18 21 37)"/><path d="M32 11c-9 0-14 5-15 13 4 0 6-2 7-4 2 4 4 6 8 7 4-1 6-3 8-7 1 2 3 4 7 4-1-8-6-13-15-13z" fill="#5cab48"/><path d="M32 13c0-4 1-7 4-9" stroke="#4a8c3a" stroke-width="5" stroke-linecap="round"/></symbol><symbol id="i-onion" viewBox="0 0 64 64"><path d="M32 6c1 8 4 11 12 16 8 4 13 10 13 19 0 12-11 19-25 19S7 53 7 41c0-9 5-15 13-19 8-5 11-8 12-16z" fill="var(--c,#e9b26a)"/><path d="M31 14c-9 9-16 14-16 28 0 7 3 12 7 15M33 14c9 9 16 14 16 28 0 7-3 12-7 15" stroke="#0001" stroke-width="3" fill="none"/></symbol><symbol id="i-scallion" viewBox="0 0 64 64"><path d="M27 34C25 18 18 10 11 5M32 34V3M37 34C39 18 46 10 53 5" stroke="var(--c,#58aa47)" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="19" y="28" width="26" height="31" rx="12" fill="#f8fbea" stroke="#d3e3b4" stroke-width="1.5"/><path d="M25 59l-2 4M32 59v4M39 59l2 4" stroke="#d3c9a4" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-pumpkin" viewBox="0 0 64 64"><path d="M31 18c-1-6 2-10 7-11" stroke="#5c8f3e" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="38" rx="28" ry="21" fill="var(--c,#f0973a)"/><ellipse cx="32" cy="38" rx="17" ry="21" fill="#fff2"/><path d="M20 20c-7 9-7 28 0 37M44 20c7 9 7 28 0 37" stroke="#0002" stroke-width="2.5" fill="none"/></symbol><symbol id="i-cuke" viewBox="0 0 64 64"><rect x="17" y="6" width="30" height="55" rx="15" fill="var(--c,#66ad4b)"/><path d="M24 14v10M32 11v12M40 14v10M25 52v4M39 52v4" stroke="#d9f0b0" stroke-width="2.5" stroke-linecap="round"/><path d="M32 7V3" stroke="#3f7d34" stroke-width="5" stroke-linecap="round"/></symbol><symbol id="i-mushroom" viewBox="0 0 64 64"><path d="M21 34h22c0 8 5 13 4 19-1 5-6 8-15 8s-14-3-15-8c-1-6 4-11 4-19z" fill="#fff3dc" stroke="#ecd9b4" stroke-width="1.5"/><path d="M4 32C4 16 17 5 32 5s28 11 28 27c0 6-12 6-28 6S4 38 4 32z" fill="var(--c,#b97a4b)"/><circle cx="20" cy="21" r="4.5" fill="#fff7"/><circle cx="35" cy="14" r="3.5" fill="#fff7"/><circle cx="46" cy="25" r="4" fill="#fff7"/></symbol><symbol id="i-citrus" viewBox="0 0 64 64"><circle cx="32" cy="37" r="24" fill="var(--c,#f9a13a)"/><path d="M56 35a24 24 0 0 1-43 17 27 27 0 0 0 43-17z" fill="#0001"/><ellipse cx="19" cy="27" rx="5" ry="3.5" fill="#fff8" transform="rotate(-40 19 27)"/><path d="M32 15c3-9 13-11 19-8-3 8-11 11-19 8z" fill="#5cab48"/><path d="M32 16v-5" stroke="#5c8f3e" stroke-width="3.5" stroke-linecap="round"/></symbol><symbol id="i-grape" viewBox="0 0 64 64"><path d="M32 12V4" stroke="#7b5436" stroke-width="4" stroke-linecap="round"/><g fill="var(--c,#8b62bd)"><circle cx="15" cy="22" r="10"/><circle cx="49" cy="22" r="10"/><circle cx="32" cy="20" r="11"/><circle cx="22" cy="36" r="11"/><circle cx="42" cy="36" r="11"/><circle cx="32" cy="51" r="10"/></g><g fill="#fff6"><circle cx="12" cy="18" r="2.5"/><circle cx="28" cy="15" r="2.5"/><circle cx="46" cy="18" r="2.5"/></g><path d="M33 9c4-7 12-7 16-4-3 6-10 8-16 4z" fill="#5cab48"/></symbol><symbol id="i-melon" viewBox="0 0 64 64"><circle cx="32" cy="36" r="25" fill="var(--c,#a9d37c)"/><path d="M14 20c8 9 8 24 0 33M50 20c-8 9-8 24 0 33M32 11v9M32 53v8M8 30c6-3 9-3 12-1M56 30c-6-3-9-3-12-1" stroke="var(--s,#eaf6cf)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 7h14M32 7v6" stroke="#5c8f3e" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="i-strawberry" viewBox="0 0 64 64"><path d="M32 15c16-3 26 4 24 16-2 14-14 30-24 30S10 45 8 31C6 19 16 12 32 15z" fill="var(--c,#ee4f5a)"/><g fill="#ffe28a"><circle cx="17" cy="27" r="1.7"/><circle cx="47" cy="27" r="1.7"/><circle cx="32" cy="26" r="1.7"/><circle cx="22" cy="50" r="1.7"/><circle cx="42" cy="50" r="1.7"/><circle cx="32" cy="55" r="1.7"/></g><path d="M32 17c-7 5-13 4-17-1 5-1 8-3 10-6 3 0 5 1 7 3 2-2 4-3 7-3 2 3 5 5 10 6-4 5-10 6-17 1z" fill="#5cab48"/></symbol><symbol id="i-pineapple" viewBox="0 0 64 64"><path d="M32 22C22 18 17 11 17 6c7 1 10 4 12 7 0-5 1-9 3-11 2 2 3 6 3 11 2-3 5-6 12-7 0 5-5 12-15 16z" fill="#5cab48"/><ellipse cx="32" cy="41" rx="20" ry="21" fill="var(--c,#f7bd3e)"/><path d="M17 28l30 28M13 41l17 19M27 21l25 22M47 28L17 56M51 41L34 60M37 21L12 43" stroke="#d99a22" stroke-width="1.6"/></symbol><symbol id="i-pepper" viewBox="0 0 64 64"><path d="M32 17c10-6 25-3 24 14-1 15-7 30-14 30-4 0-6-3-10-3s-6 3-10 3C15 61 9 46 8 31 7 14 22 11 32 17z" fill="var(--c,#5fae49)"/><path d="M24 19c-5 10-4 26 0 38M40 19c5 10 4 26 0 38" stroke="#0001" stroke-width="3" fill="none"/><path d="M32 18c0-6 1-10 5-13" stroke="#3f7d34" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="15" cy="27" rx="3" ry="6" fill="#fff7"/></symbol><symbol id="i-chili" viewBox="0 0 64 64"><path d="M20 16c10-5 26-4 27 12 1 17-10 30-27 33 6-9 5-14 2-22-3-7-6-17-2-23z" fill="var(--c,#e5443c)"/><path d="M17 18c3-7 26-9 31 1-6 3-10 1-14 0-5 2-11 3-17-1z" fill="#5cab48"/><path d="M33 13c0-4 2-8 7-10" stroke="#3f7d34" stroke-width="5" stroke-linecap="round" fill="none"/></symbol><symbol id="i-potato" viewBox="0 0 64 64"><path d="M13 21C20 9 42 6 51 19c8 12 7 30-6 38-12 7-29 4-36-7-5-9-2-20 4-29z" fill="var(--c,#d6a566)"/><path d="M17 20l4 2M46 16l-3 3M50 47l-4-2M18 50l4-2" stroke="#0003" stroke-width="2.5" stroke-linecap="round"/></symbol><symbol id="i-broccoli" viewBox="0 0 64 64"><path d="M22 34h20l3 20c1 4-5 7-13 7s-14-3-13-7z" fill="#c5e397"/><g fill="var(--c,#4f9d3f)"><circle cx="15" cy="27" r="11"/><circle cx="49" cy="27" r="11"/><circle cx="24" cy="15" r="11"/><circle cx="41" cy="15" r="11"/><circle cx="32" cy="27" r="13"/></g><g fill="#fff3"><circle cx="21" cy="11" r="4"/><circle cx="38" cy="11" r="4"/><circle cx="12" cy="23" r="4"/></g></symbol><symbol id="i-pear" viewBox="0 0 64 64"><path d="M32 12c8 0 10 7 12 14 2 6 11 10 11 20 0 10-10 15-23 15S9 56 9 46c0-10 9-14 11-20 2-7 4-14 12-14z" fill="var(--c,#c5d95f)"/><ellipse cx="19" cy="40" rx="3.5" ry="6" fill="#fff8" transform="rotate(25 19 40)"/><path d="M32 13c0-4 1-7 3-9" stroke="#7b5436" stroke-width="3.5" stroke-linecap="round"/><path d="M34 10c4-6 11-6 15-3-3 5-9 7-15 3z" fill="#5cab48"/></symbol><symbol id="i-dragon" viewBox="0 0 64 64"><path d="M32 13C28 8 26 5 20 3c0 6 2 9 4 12M32 13c4-5 6-8 12-10 0 6-2 9-4 12M10 30C6 28 3 26 2 22c6-1 10 1 13 4M54 30c4-2 7-4 8-8-6-1-10 1-13 4M9 46c-3 1-5 1-7 0 2-4 5-6 8-7M55 46c3 1 5 1 7 0-2-4-5-6-8-7" fill="#8cc152"/><ellipse cx="32" cy="37" rx="24" ry="25" fill="var(--c,#e8518c)"/><ellipse cx="18" cy="27" rx="4" ry="6" fill="#fff7" transform="rotate(30 18 27)"/></symbol><symbol id="i-persimmon" viewBox="0 0 64 64"><path d="M32 17c17-3 27 5 27 18 0 15-12 25-27 25S5 50 5 35c0-13 10-21 27-18z" fill="var(--c,#f27f35)"/><path d="M32 22c-6 3-14 2-18-3 5-2 9-5 12-8h12c3 3 7 6 12 8-4 5-12 6-18 3z" fill="#6f9d45"/><path d="M32 13V7" stroke="#7b5436" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="i-papaya" viewBox="0 0 64 64"><path d="M32 8c13 0 21 16 21 30S44 61 32 61 11 52 11 38 19 8 32 8z" fill="var(--c,#f6a042)"/><path d="M32 8c-9 0-15 8-18 17 9 5 27 5 36 0C47 16 41 8 32 8z" fill="#7dba52"/><path d="M32 9V4" stroke="#5c8f3e" stroke-width="5" stroke-linecap="round"/></symbol><symbol id="i-bean" viewBox="0 0 64 64"><path d="M9 15C4 38 18 60 40 60c10 0 17-6 17-13 0-9-10-6-17-10-10-5-11-20-20-26-5-3-10-1-11 4z" fill="var(--c,#74b94f)"/><g fill="#a6d877"><circle cx="17" cy="21" r="5"/><circle cx="50" cy="49" r="5"/></g><path d="M12 11L8 4" stroke="#3f7d34" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="i-bamboo" viewBox="0 0 64 64"><path d="M32 4c8 9 17 29 19 47 1 7-7 10-19 10s-20-3-19-10C15 33 24 13 32 4z" fill="var(--c,#d8b06a)"/><path d="M32 4c-3 12-9 22-17 34 2-14 9-26 17-34zM32 4c3 12 9 22 17 34C47 24 40 12 32 4z" fill="#8fb14f"/></symbol><symbol id="i-berry" viewBox="0 0 64 64"><circle cx="20" cy="40" r="17" fill="var(--c,#5c74c4)"/><circle cx="45" cy="28" r="15" fill="var(--c,#5c74c4)"/><circle cx="40" cy="43" r="18" fill="var(--c,#5c74c4)"/><circle cx="40" cy="43" r="18" fill="#fff2"/><path d="M45 22l2 4 4 1-4 2-2 4-2-4-4-2 4-1zM16 30l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#3b4f94"/></symbol><symbol id="i-banana" viewBox="0 0 64 64"><path d="M12 9c1-4 7-4 8 0 0 18 12 28 34 28 5 0 7 5 3 9-8 9-21 14-33 9C9 48 6 28 12 9z" fill="var(--c,#ffd84d)"/><path d="M12 9c1-4 7-4 8 0v3h-9z" fill="#8a6a35"/><path d="M57 46c2-3 1-7-3-9-2 2-2 6 0 11z" fill="#8a6a35"/></symbol><symbol id="i-sprout" viewBox="0 0 64 64"><path d="M32 34V18" stroke="#8cc152" stroke-width="6" stroke-linecap="round"/><path d="M32 19C28 6 14 4 7 8c2 12 14 17 25 11zM32 19C36 6 50 4 57 8c-2 12-14 17-25 11z" fill="#6cb84e"/><path d="M32 29c13 0 20 7 20 16s-8 16-20 16-20-7-20-16 7-16 20-16z" fill="var(--c,#f3e6b8)"/></symbol><pattern id="aw" width="68" height="46" patternUnits="userSpaceOnUse"><path d="M0 0h34v27a17 17 0 0 1-34 0z" fill="var(--stripe)"/><path d="M34 0h34v27a17 17 0 0 1-34 0z" fill="var(--cloth)"/></pattern></defs></svg>
+<header>
+<svg class="scene" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130Q220 10 520 120T1200 70V300H0z" fill="var(--hill2)"/><path d="M0 210Q320 90 700 190T1200 170V300H0z" fill="var(--hill)"/></svg>
+<svg class="cloud" style="left:46%;top:58px" viewBox="0 0 130 50" aria-hidden="true"><path d="M22 46a18 18 0 1 1 6-35 26 26 0 0 1 48-2 20 20 0 0 1 32 12 13 13 0 0 1 0 25z"/></svg>
+<svg class="cloud" style="left:86%;top:104px;width:90px;animation-duration:34s" viewBox="0 0 130 50" aria-hidden="true"><path d="M22 46a18 18 0 1 1 6-35 26 26 0 0 1 48-2 20 20 0 0 1 32 12 13 13 0 0 1 0 25z"/></svg>
+<svg class="awning" aria-hidden="true"><rect width="100%" height="46" fill="url(#aw)"/></svg>
+<div class="wrap">
+<div class="top"><div><h1>蔬果批發行情監控</h1><p class="sub" id="asof"></p></div><p class="say" id="say"></p></div>
+<div class="shelf" id="shelf"></div>
+</div></header>
+<main class="wrap">
 <div class="filters">
 <label>期間<select id="range"><option value="30">近 30 個交易日</option><option value="90">近 90 個交易日</option></select></label>
 <label>類別<select id="kind"><option value="">蔬菜與水果</option><option value="N04">蔬菜</option><option value="N05">水果</option></select></label>
@@ -50,16 +116,21 @@ svg text{fill:var(--ink2);font-size:12px}
 </div>
 <div class="grid">
 <section class="card"><h2>最新行情</h2><p class="sub" id="listnote"></p>
-<div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div></section>
-<div class="stack detail">
-<section class="card"><h2 id="name"></h2><p class="sub" id="scope"></p><div class="big" id="price"></div>
-<div id="fc" style="margin:8px 0 16px" hidden><table><thead><tr><th>模型預測</th><th>平均價</th><th>漲跌</th><th>可能範圍</th></tr></thead><tbody id="fcb"></tbody></table></div>
-<p class="sub">平均價（元／公斤）</p><div class="plot" id="p1"></div>
-<p class="sub" style="margin-top:16px">交易量（公噸）</p><div class="plot" id="p2"></div></section>
+<div class="scroll"><table id="board"><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div></section>
+<div class="stack detail" id="detail">
+<section class="card"><div class="hero"><span id="face"></span><div><h2 id="name"></h2><p class="sub" id="scope"></p><div class="big" id="price"></div></div></div>
+<div id="fc" hidden><table><thead><tr><th>模型預測</th><th>平均價</th><th>漲跌</th><th>可能範圍</th></tr></thead><tbody id="fcb"></tbody></table><p class="sub"><b>機器學習預測，僅供參考。</b>次日平均誤差約 14%，第 5 個交易日約 21%。</p></div>
+<p class="lab">平均價（元／公斤）</p><div class="plot" id="p1"></div>
+<p class="lab">交易量（公噸）</p><div class="plot" id="p2"></div></section>
 <section class="card"><h2>各市場最新價格</h2><p class="sub">各市場最近一次成交，日期可能不同</p>
-<div class="scroll" style="max-height:420px"><table><thead><tr><th>市場</th><th>平均價</th><th>交易量（公斤）</th><th>日期</th></tr></thead><tbody id="mk"></tbody></table></div></section>
+<div class="scroll"><table><thead><tr><th>市場</th><th>平均價</th><th>量（公斤）</th><th>日期</th></tr></thead><tbody id="mk"></tbody></table></div></section>
+<section class="card" id="acc" hidden><h2>預測準不準？</h2><p class="sub">機器學習預測僅供參考，請勿單獨作為買賣依據。以下是 2025/12 至 2026/12 用過去資料逐期驗證的結果。</p>
+<p class="lab">平均誤差（越短越準）</p><div id="bars"></div>
+<p class="acc"><b>約 66%</b> 漲跌方向猜對的比例，也就是大約每三次會猜錯一次。</p>
+<p class="acc"><b>約 3/4</b> 實際價格落在「可能範圍」內的比例，其餘會超出範圍。</p>
+<p class="sub">模型沒有天氣、颱風資料，遇到突發狀況容易失準。</p></section>
 </div></div>
-<p class="sub" style="margin-top:20px">資料來源：臺北農產運銷公司「單日交易行情」（台北一、二市）、高雄果菜運銷公司「行情查詢」、屏東市農會果菜市場「行情查詢」、台中果菜運銷公司「本日蔬果批發價」。僅供參考。屏東官網的水果約有一半的日子與前一交易日價量完全相同，僅宜參考；台中只公布最近一個交易日，通常晚一天。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。各市場休市日不同，選「全部市場」時，漲跌可能反映當天開市的市場不同。預測由機器學習模型依歷史行情產生，沒有納入天氣或颱風；過去一年驗證，次日平均誤差約 14%、第 5 個交易日約 21%，實際價落在「可能範圍」內的比例約四分之三。預測只供單一市場檢視，不含台中與屏東水果。</p>
+<footer>資料來源：臺北農產運銷公司「單日交易行情」（台北一、二市）、高雄果菜運銷公司「行情查詢」、屏東市農會果菜市場「行情查詢」、台中果菜運銷公司「本日蔬果批發價」。僅供參考。屏東官網的水果約有一半的日子與前一交易日價量完全相同，僅宜參考；台中只公布最近一個交易日，通常晚一天。漲跌與同一品項的前一個交易日相比；7 日均為前 7 個交易日的平均價平均。各市場休市日不同，選「全部市場」時，漲跌可能反映當天開市的市場不同。預測由機器學習模型依歷史行情產生，沒有納入天氣或颱風；過去一年驗證，次日平均誤差約 14%、第 5 個交易日約 21%，實際價落在「可能範圍」內的比例約四分之三。預測只供單一市場檢視，不含台中與屏東水果。</footer>
 </main>
 <script type="application/json" id="data">__DATA__</script>
 <script>
@@ -68,6 +139,27 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const f1=x=>x.toLocaleString('zh-TW',{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString('zh-TW');
 const md=d=>d.slice(5).replace('-','/');
 const HASF=D.crops.some(c=>c.f.length);
+// 品項名稱對應的插圖：[關鍵字, 圖案, 顏色]，由上而下取第一個符合的。
+const ART=[[/番茄/,'tomato'],[/鳳梨-(?!釋迦)|^鳳梨/,'pineapple'],[/甘藷葉|地瓜葉|瓜苗|過貓|山蘇|川七|龍鬚|豌豆苗/,'leafy'],[/甘藍-.*紫/,'cabbage','#a77bc0'],[/球莖甘藍/,'onion','#b9da86'],[/甘藍|包心白菜|結球萵/,'cabbage'],[/青花苔/,'broccoli'],[/花椰/,'broccoli','#f4eccb'],
+[/胡蘿蔔/,'carrot'],[/甜菜根|櫻桃蘿蔔|蘿蔔-櫻桃/,'daikon','#d9537f'],[/蘿蔔|牛蒡|豆薯|荸薺/,'daikon'],[/玉米/,'corn'],[/茄子/,'eggplant'],[/紅蔥頭/,'onion','#c0668a'],[/大蒜/,'onion','#fbf3e2'],[/洋蔥/,'onion'],[/青蔥|韭菜|香茅/,'scallion'],
+[/南瓜/,'pumpkin'],[/苦瓜-(白|其他)/,'cuke','#dcebb4'],[/冬瓜|扁蒲|隼人瓜/,'cuke','#a5cf7d'],[/西瓜/,'melon','#4f9d3f','#2f6d33'],[/洋香瓜|甜瓜/,'melon'],[/胡瓜|絲瓜|苦瓜|醃瓜|秋葵/,'cuke'],[/木耳|香菇/,'mushroom','#8b5f45'],[/菇|蠔/,'mushroom'],
+[/甜椒.*(紅|水果)/,'pepper','#e5483f'],[/甜椒.*(黃|彩)/,'pepper','#f6b93b'],[/甜椒/,'pepper'],[/辣椒.*(青|糯米)/,'chili','#6db34e'],[/辣椒/,'chili'],[/竹筍|筍乾|筍茸|筍片|筍絲|桶筍|熟筍|茭白/,'bamboo'],[/蘆筍|晚香玉/,'scallion'],
+[/芽菜/,'sprout'],[/豆|花生/,'bean'],[/甘藷/,'potato','#c96a6a'],[/馬鈴薯|薑|薯蕷|芋/,'potato'],[/蓮藕|菱角|栗子/,'potato','#b98a70'],
+[/香蕉/,'banana'],[/蘋果/,'apple'],[/櫻桃|李|^石榴|紅毛丹/,'apple','#c93654'],[/蓮霧/,'pear','#d95a62'],[/番石榴|酪梨|釋迦/,'pear','#9cc95e'],[/^梨/,'pear','#dcc06a'],[/葡萄柚|柚/,'citrus','#f3cf5c'],[/檸檬/,'citrus','#c6d84c'],[/柑|橙|桔|海梨|百香果/,'citrus'],[/葡萄/,'grape'],[/紅龍果/,'dragon'],[/柿/,'persimmon'],[/木瓜|芒果/,'papaya'],[/草莓/,'strawberry'],[/藍莓/,'berry'],[/奇異果|椰子|龍眼/,'potato','#a98256'],[/棗/,'apple','#a5cf5d']];
+// 臉的位置與大小：[x, y, 倍率]，沒列出的用 [32, 38, 1]。
+const FACE={leafy:[32,45,.85],corn:[32,34,.9],scallion:[32,43,.8],cuke:[32,36,.9],mushroom:[32,47,.8],broccoli:[32,46,.75],pear:[32,44,1],eggplant:[32,44,1],onion:[32,42,1],chili:[35,29,.75],bean:[27,44,.72],bamboo:[32,47,.85],berry:[40,43,.8],banana:[23,40,.72],sprout:[32,44,.9],grape:[32,34,.95],papaya:[32,41,1],pineapple:[32,41,.95],carrot:[32,34,.9],daikon:[32,36,.9],strawberry:[32,38,1]};
+function icon(name,kind,mood){
+  const [,id,c,s]=ART.find(a=>a[0].test(name))||(kind==='N05'?[0,'apple','#f29a86']:[0,'leafy']);
+  const [x,y,z]=FACE[id]||[32,38,1],e=sv('svg',{viewBox:'0 0 64 64',class:'ic','aria-hidden':'true'});
+  e.dataset.id=id;
+  if(c)e.style.setProperty('--c',c);if(s)e.style.setProperty('--s',s);
+  e.append(sv('use',{href:'#i-'+id}));
+  const f=sv('g',{transform:`translate(${x} ${y}) scale(${z})`});e.append(f);
+  for(const k of [-1,1]){f.append(sv('ellipse',{cx:k*13.5,cy:5,rx:3.6,ry:2.4,fill:'#ff8d8d',opacity:.65}));f.append(sv('ellipse',{class:'eye',cx:k*8,cy:0,rx:2.5,ry:3.1,fill:'#40302a'}));f.append(sv('circle',{cx:k*8+.8,cy:-1.1,r:.9,fill:'#fff'}))}
+  f.append(mood>0?sv('path',{d:'M-3.6 3.4h7.2a3.6 4.6 0 0 1-7.2 0z',fill:'#a8323a'}):sv('path',{d:mood<0?'M-3 6q3-2.6 6 0':'M-4 3.6q4 4 8 0',fill:'none',stroke:'#40302a','stroke-width':1.8,'stroke-linecap':'round'}));
+  return e;
+}
+const mood=x=>x>=3?1:x<=-3?-1:0;
 let sort='value',dir=-1,sel=null;
 $('asof').textContent=`行情最新日期 ${D.dates.at(-1)}，看板產生於 ${D.generated}（台灣時間）。各市場最新：${D.markets.map((m,i)=>m+' '+(D.last[i]===D.dates.length-1?md(D.dates[D.last[i]]):md(D.dates[D.last[i]])+'（較舊）')).join('、')}`;
 D.markets.forEach((m,i)=>{const o=el('option',m);o.value=i;$('market').append(o)});
@@ -99,30 +191,49 @@ function render(){
   all=all.filter(r=>r.d>=last-5);
   all.sort((a,b)=>sort==='name'?dir*a.name.localeCompare(b.name,'zh-Hant'):a[sort]==null?1:b[sort]==null?-1:dir*(a[sort]-b[sort]));
   if(all.length&&!all.some(r=>r.c.c===sel))sel=all[0].c.c;
-  $('listnote').textContent=all.length?`${all.length} 個品項，點欄位標題可排序，點品項看走勢`:'沒有符合條件的品項';
+  $('listnote').textContent=all.length?`${all.length} 個品項，點欄位標題可排序，點品項看走勢${HASF?'。預測僅供參考':''}`:'沒有符合條件的品項';
   $('head').replaceChildren(...COLS.map(([key,t])=>{const th=el('th'),b=el('button',t+(sort===key?(dir<0?' ↓':' ↑'):''));
     th.ariaSort=sort===key?(dir<0?'descending':'ascending'):'none';
     b.onclick=()=>{if(sort===key)dir=-dir;else{sort=key;dir=key==='name'?1:-1}render()};th.append(b);return th}));
   $('list').replaceChildren(...all.map(r=>{
-    const tr=el('tr',null,r.c.c===sel?'on':''),n=el('td'),b=el('button',r.name);
+    const tr=el('tr',null,r.c.c===sel?'on':''),n=el('td'),b=el('button',null,'nm');b.append(icon(r.name,r.c.k,mood(r.day)),r.name);
     b.onclick=()=>{sel=r.c.c;render()};n.append(b);
     if(r.d<last)n.append(el('div',`${md(D.dates[r.d])} 成交`,'sub'));
     const day=el('td'),week=el('td');day.append(pct(r.day));week.append(pct(r.week));
     const next=el('td');next.append(pct(r.next));
-    tr.append(n,el('td',f1(r.p)),day,week,...(HASF?[next]:[]),el('td',f0(r.q)));return tr}));
+    tr.append(n,el('td',f1(r.p)),day,week,...(HASF?[next]:[]),el('td',f0(r.q)));
+    [...tr.cells].forEach((c,i)=>{if(i)c.dataset.l=COLS[i][1]});return tr}));
+  shelf(all.filter(r=>r.d===last));
   const cur=all.find(r=>r.c.c===sel);
   document.querySelector('.detail').hidden=!cur;
   if(cur)detail(cur);
 }
+// 貨架：目前條件下成交金額最高、而且長相不重複的八種蔬果。
+function shelf(all){
+  const seen=new Set(),pick=[];
+  for(const r of [...all].sort((a,b)=>b.value-a.value)){
+    const ic=icon(r.name,r.c.k,mood(r.day));
+    if(/^其他/.test(r.name)||seen.has(ic.dataset.id))continue;
+    seen.add(ic.dataset.id);pick.push([r,ic]);if(pick.length===8)break;
+  }
+  $('shelf').replaceChildren(...pick.map(([r,ic],i)=>{
+    const b=el('button',null,'who'+(r.c.c===sel?' on':'')),t=el('span',null,'tag');
+    b.style.setProperty('--i',i);b.title=r.name;t.append(el('span',r.name),el('b',f1(r.p)),pct(r.day));b.append(ic,el('i'),t);
+    b.onclick=()=>{sel=r.c.c;render();$('detail').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+    return b}));
+  const n=f=>all.filter(r=>r.day!=null&&f(Math.round(r.day*10))).length;
+  $('say').hidden=!all.length;
+  if(all.length)$('say').textContent=`${md(D.dates[all[0].d])} ${n(x=>x>0)} 種變貴、${n(x=>x<0)} 種變便宜`;
+}
 function detail(r){
   const m=+$('market').value,s=r.s.slice(-$('range').value);
-  $('name').textContent=r.name;
+  $('face').replaceChildren(icon(r.name,r.c.k,mood(r.day)));$('name').textContent=r.name;
   $('scope').textContent=`${m<0?'全部市場加權平均':D.markets[m]}，${D.dates[r.d]}`;
   const unit=el('small',' 元／公斤 ');$('price').replaceChildren(f1(r.p),unit);unit.append(pct(r.day));
   $('fc').hidden=r.next==null;
   if(r.next!=null)$('fcb').replaceChildren(...[['下一個交易日',1],['第 5 個交易日',4]].map(([t,i])=>{const tr=el('tr'),c=el('td');
     c.append(pct((r.F[i]/r.p-1)*100));tr.append(el('td',t),el('td',f1(r.F[i])),c,el('td',`${f1(r.F[i+1])}～${f1(r.F[i+2])}`));return tr}));
-  plot($('p1'),s,x=>x.p,180,false,f1,'元／公斤');
+  plot($('p1'),s,x=>x.p,210,false,f1,'元／公斤',icon(r.name,r.c.k,mood(r.day)));
   plot($('p2'),s,x=>x.q/1000,90,true,f1,'公噸');
   const latest=new Map();for(const x of r.c.r)if(!latest.has(x[1])||latest.get(x[1])[0]<=x[0])latest.set(x[1],x);
   $('mk').replaceChildren(...[...latest.values()].sort((a,b)=>b[2]-a[2]).map(x=>{const tr=el('tr');
@@ -131,19 +242,21 @@ function detail(r){
 const NS='http://www.w3.org/2000/svg';
 function sv(tag,at){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);return e}
 function step(max){const e=10**Math.floor(Math.log10(max)),n=max/e;return (n>5?2:n>2?1:.5)*e}
-function plot(box,s,val,H,bars,fmt,unit){
-  const W=box.clientWidth||500,L=44,R=8,T=8,B=22,vs=s.map(val),st=step(Math.max(...vs)),top=Math.ceil(Math.max(...vs)/st)*st;
+function plot(box,s,val,H,bars,fmt,unit,pal){
+  const W=box.clientWidth||500,L=48,R=22,T=pal?26:8,B=22,vs=s.map(val),st=step(Math.max(...vs)),top=Math.ceil(Math.max(...vs)/st)*st;
   const bw=(W-L-R)/s.length,x=i=>L+bw*(i+.5),y=v=>T+(H-T-B)*(1-v/top);
-  const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,height:H,tabindex:0,role:'img','aria-label':`${unit} 走勢，左右鍵可逐日查看`});
+  const g=sv('svg',{class:'g',viewBox:`0 0 ${W} ${H}`,height:H,tabindex:0,role:'img','aria-label':`${unit} 走勢，左右鍵可逐日查看`});
   const inc=H<120?Math.max(st,top/2):st;
   for(let v=0;v<=top+1e-9;v+=inc){g.append(sv('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}));
     const t=sv('text',{x:L-6,y:y(v)+4,'text-anchor':'end'});t.textContent=v.toLocaleString('zh-TW',{maximumFractionDigits:2});g.append(t)}
   const every=Math.max(1,Math.ceil(s.length/Math.floor((W-L)/60)));
   s.forEach((p,i)=>{if((s.length-1-i)%every)return;const t=sv('text',{x:x(i),y:H-4,'text-anchor':'middle'});t.textContent=md(D.dates[p.d]);g.append(t)});
-  if(bars)s.forEach((p,i)=>{const w=Math.max(1,Math.min(24,bw-2)),h=y(0)-y(vs[i]),c=Math.min(4,w/2,h);
+  if(bars)s.forEach((p,i)=>{const w=Math.max(1,Math.min(24,bw-2)),h=y(0)-y(vs[i]),c=Math.min(6,w/2,h);
     g.append(sv('path',{fill:'var(--series)',d:`M${x(i)-w/2},${y(0)}v${c-h}q0,${-c} ${c},${-c}h${w-2*c}q${c},0 ${c},${c}v${h-c}z`}))});
-  else{g.append(sv('polyline',{fill:'none',stroke:'var(--series)','stroke-width':2,'stroke-linejoin':'round',points:vs.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}));
-    g.append(sv('circle',{cx:x(s.length-1),cy:y(vs.at(-1)),r:4,fill:'var(--series)',stroke:'var(--surface)','stroke-width':2}))}
+  else{const pts=vs.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+    g.append(sv('polygon',{fill:'var(--fill)',points:`${x(0)},${y(0)} ${pts} ${x(s.length-1)},${y(0)}`}));
+    g.append(sv('polyline',{class:'draw',pathLength:1,fill:'none',stroke:'var(--series)','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round',points:pts}));
+    for(const [k,v] of Object.entries({x:x(s.length-1)-16,y:y(vs.at(-1))-26,width:32,height:32}))pal.setAttribute(k,v);g.append(pal)}
   const hair=sv('line',{y1:T,y2:y(0),stroke:'var(--ink2)',visibility:'hidden'});g.append(hair);
   const tip=el('div',null,'tip');tip.hidden=true;box.replaceChildren(g,tip);
   let at=s.length-1;
@@ -155,6 +268,10 @@ function plot(box,s,val,H,bars,fmt,unit){
   g.onpointerleave=hide;g.onblur=hide;g.onfocus=()=>show(at);
   g.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(at+(e.key==='ArrowLeft'?-1:1))}};
 }
+// 驗證數字與 README「價格預測」的表格相同，重新驗證後兩邊一起改。
+$('acc').hidden=!HASF;
+$('bars').append(...[['次日：模型',14.3],['次日：假設不變',16.4],['第 5 日：模型',21.3],['第 5 日：假設不變',24.5]].map(([n,v],i)=>{
+  const d=el('div',null,'bar'+(i%2?' base':'')),s=el('span'),b=el('i');b.style.width=v*2.8+'%';s.append(b,`${v}%`);d.append(el('span',n),s);return d}));
 for(const id of ['range','kind','market'])$(id).onchange=render;
 $('q').oninput=render;
 let timer;addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(render,120)});

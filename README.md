@@ -67,3 +67,7 @@ python -m vgft backtest          # 逐期往前驗證（約 15～20 分鐘）
 ## 自動更新
 
 `.github/workflows/daily-update.yml` 於台灣時間 06:41、09:41、12:41、17:41、22:41 執行（GitHub 排程可能延遲），有新資料才提交。看板附在每次執行結果的 `dashboard` 檔案中。
+
+## 公開網站
+
+看板會隨每次更新發布到 <https://neilchentw7.github.io/VGFTprice/>。首次使用需在 GitHub 的 Settings → Pages，把 Source 設為「GitHub Actions」；尚未開啟時，流程會略過發布。免費方案只有公開的程式庫能使用 GitHub Pages。
