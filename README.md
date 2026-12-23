@@ -68,6 +68,14 @@ python -m vgft backtest          # 逐期往前驗證（約 15～20 分鐘）
 
 `.github/workflows/daily-update.yml` 於台灣時間 06:41、09:41、12:41、17:41、22:41 執行（GitHub 排程可能延遲），有新資料才提交。看板附在每次執行結果的 `dashboard` 檔案中。
 
+## 今日採買指南
+
+依所選市場最近一個交易日的行情挑選，菜名與插圖寫在 `vgft/dashboard.html` 的 `DISH`。
+
+- 便宜：當日均價比前 30 個交易日的加權均價低 5% 以上，而且最近 3 個交易日平均也較低。
+- 當季：`history/` 完整年份中，該月交易量達全年月平均 1.1 倍以上；便宜的品項中當季優先。
+- 不推薦標示進口、盒裝或「其他」的品項，也不推薦成交金額太小的品項。
+
 ## 公開網站
 
 看板會隨每次更新發布到 <https://neilchentw7.github.io/VGFTprice/>。首次使用需在 GitHub 的 Settings → Pages，把 Source 設為「GitHub Actions」；尚未開啟時，「發布網站」這一步會失敗，但不影響行情更新。免費方案只有公開的程式庫能使用 GitHub Pages。

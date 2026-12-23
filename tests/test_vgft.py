@@ -1,6 +1,7 @@
 import datetime as dt
 import json
 
+import pandas as pd
 import pytest
 
 from vgft import api, dashboard, khfv, ptf, storage, tapmc, tcfv
@@ -160,3 +161,12 @@ def test_taichung_uses_page_date_and_skips_closed():
     assert client.fetch_day(dt.date(2026, 12, 21), "N04") == []
     with pytest.raises(api.ApiError):
         tcfv.parse("<html>改版</html>", "N05")
+
+
+def test_in_season_uses_full_years_only():
+    days = [f"2025-{m:02d}-01" for m in range(1, 13)] + ["2026-12-01"]
+    rows = [{"date": d, "crop_code": "冬", "quantity": 50 if d == "2025-12-01" else 10} for d in days]
+    rows += [{"date": d, "crop_code": "平", "quantity": 999 if d == "2026-12-01" else 10} for d in days]
+    history = pd.DataFrame(rows)
+    assert dashboard.in_season(history, 12) == {"冬"}
+    assert dashboard.in_season(history, 6) == set()

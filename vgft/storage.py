@@ -53,3 +53,12 @@ def load_forecast(root: Path) -> pd.DataFrame | None:
     """讀取最近一次的預測（forecast/年/日期.csv），沒有則為 None。"""
     files = sorted((root / "forecast").glob("*/*.csv"))
     return pd.read_csv(files[-1], dtype=TEXT) if files else None
+
+
+def load_archive(root: Path) -> pd.DataFrame | None:
+    """讀取 history/ 壓縮年檔中判斷當季所需的欄位，沒有則為 None。"""
+    files = sorted((root / "history").glob("*.csv.xz"))
+    if not files:
+        return None
+    return pd.concat([pd.read_csv(f, dtype=TEXT, usecols=["date", "crop_code", "quantity"]) for f in files],
+                     ignore_index=True)
