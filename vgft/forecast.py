@@ -178,9 +178,10 @@ def build_panel(df: pd.DataFrame, daily_weather: pd.DataFrame | None = None) -> 
     return panel.sort_values(["date", "market_code", "crop_code"], ignore_index=True)
 
 
-def features(panel: pd.DataFrame) -> list[str]:
+def features(panel: pd.DataFrame, h: int | None = None) -> list[str]:
+    """天氣只給第 5 個交易日的模型用：驗證時對次日沒有幫助，還會讓訓練變慢。"""
     skip = {*KEYS, *(f"y{h}" for h in HORIZONS), "traded20"}
-    return [c for c in panel.columns if c not in skip]
+    return [c for c in panel.columns if c not in skip and not (h == 1 and c.startswith("wx_"))]
 
 
 def fit(train: pd.DataFrame, h: int, quantile: float | None = None, rounds: int | None = None, **extra):
@@ -189,7 +190,7 @@ def fit(train: pd.DataFrame, h: int, quantile: float | None = None, rounds: int 
     params = PARAMS | extra
     if quantile is not None:
         params |= {"objective": "quantile", "alpha": quantile}
-    cols = features(train)
+    cols = features(train, h)
     data = lgb.Dataset(train[cols], train[f"y{h}"].clip(-1.5, 1.5), categorical_feature=CATEGORICAL)
     return lgb.train(params, data, rounds or ROUNDS)
 
@@ -198,7 +199,7 @@ def classify(train: pd.DataFrame, test: pd.DataFrame, h: int) -> np.ndarray:
     """把漲跌幅依歷史分布切成九級做分類，再由各級機率內插出中位數。"""
     import lightgbm as lgb
 
-    y, cols = train[f"y{h}"], features(train)
+    y, cols = train[f"y{h}"], features(train, h)
     inner = np.unique(np.quantile(y, np.linspace(0, 1, CLASSES + 1)[1:-1]))
     n = len(inner) + 1
     params = PARAMS | {"objective": "multiclass", "num_class": n, "learning_rate": 0.1, "num_leaves": 31}
@@ -215,7 +216,7 @@ def classify(train: pd.DataFrame, test: pd.DataFrame, h: int) -> np.ndarray:
 
 def blended(train: pd.DataFrame, test: pd.DataFrame, h: int) -> pd.DataFrame:
     """迴歸與分類各自的預測，以及混合結果（model）。"""
-    out = pd.DataFrame({"reg": fit(train, h, rounds=MAIN_ROUNDS, **MAIN).predict(test[features(test)])},
+    out = pd.DataFrame({"reg": fit(train, h, rounds=MAIN_ROUNDS, **MAIN).predict(test[features(test, h)])},
                        index=test.index)
     out["cls"] = classify(train, test, h)
     w = CLASS_WEIGHT[h]
@@ -253,7 +254,7 @@ def backtest(panel: pd.DataFrame, start: str, months: int = 2, quantiles: bool =
             if test.empty:
                 continue
             train = usable(panel, h, lo)
-            cols = features(panel)
+            cols = features(panel, h)
             res = test[KEYS + ["dev5", "volume"]].assign(
                 h=h, actual=test[f"y{h}"], linear=linear_baseline(train, test, h)).join(blended(train, test, h))
             if quantiles:
@@ -306,7 +307,7 @@ def predict(panel: pd.DataFrame) -> pd.DataFrame:
     out["avg"] = out["avg"].round(2)
     for h in HORIZONS:
         train = usable(panel, h, "9999")
-        cols = features(panel)
+        cols = features(panel, h)
         mid = blended(train, now, h)["model"]
         low, high = (fit(train, h, a).predict(now[cols]) for a in QUANTILES)
         for name, value in (("", mid), ("_low", np.minimum(low, mid)), ("_high", np.maximum(high, mid))):

@@ -24,7 +24,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       site: ${{ steps.site.outputs.artifact_id }}
     steps:
@@ -53,7 +53,7 @@ jobs:
       - name: 預測後續價格（有新行情才重訓）
         if: ${{ !cancelled() }}
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: python -m vgft forecast
       - name: 產生看板
         if: ${{ !cancelled() }}

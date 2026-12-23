@@ -84,3 +84,9 @@ def test_classes_recover_a_clear_relation(monkeypatch):
     df = df.assign(**{c: pd.Categorical(["A"] * n) for c in forecast.CATEGORICAL})
     got = forecast.classify(df.iloc[:1500], df.iloc[1500:], 1)
     assert got == pytest.approx(-side[1500:] * 0.2, abs=0.05)
+
+
+def test_weather_is_only_used_for_the_longer_horizon():
+    panel = pd.DataFrame(columns=["dev5", "wx_rain7_plain", "y1", "y5"])
+    assert forecast.features(panel, 1) == ["dev5"]
+    assert forecast.features(panel, 5) == ["dev5", "wx_rain7_plain"]
