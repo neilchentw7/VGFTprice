@@ -30,7 +30,7 @@ header{position:relative;overflow:hidden;background:linear-gradient(var(--sky),v
 .shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding-bottom:22px}
 .who{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .who .ic{width:min(100px,86%);height:auto;margin-bottom:-3px;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.37s)}
-.who:hover .ic,.who.on .ic{animation:hop .75s ease-in-out infinite}
+.who:hover .ic.ic.ic{animation:hop .75s ease-in-out infinite}
 .who i{align-self:stretch;height:13px;background:var(--wood);border-bottom:4px solid var(--wood2)}
 .who:first-child i{border-radius:8px 0 0 8px}.who:last-child i{border-radius:0 8px 8px 0}
 .tag{background:var(--tag);border-radius:4px 4px 14px 14px;padding:6px 8px 8px;width:calc(100% - 12px);text-align:center;font-size:14px;line-height:1.35;transform-origin:50% 0}
@@ -93,6 +93,11 @@ footer{font-size:14px;color:var(--ink);max-width:78ch;margin-top:28px;line-heigh
 @keyframes hop{0%,100%{transform:scale(1.06,.93)}45%{transform:translateY(-15px) scale(.97,1.05)}}
 @keyframes wiggle{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 @keyframes swing{25%{transform:rotate(5deg)}60%{transform:rotate(-4deg)}}
+.who .glad,.hero .glad{animation:joy 1.5s ease-in-out infinite}.who .sad,.hero .sad{animation:sob 2.2s ease-in-out infinite}
+.who .ic,.hero .ic{overflow:visible}.tear{animation:tear 1.7s ease-in infinite}#list .tear,.plot .tear{animation:none}
+@keyframes joy{0%,100%{transform:scale(1.03,.97)}40%{transform:translateY(-9px) rotate(-4deg)}70%{transform:translateY(-3px) rotate(4deg)}}
+@keyframes sob{0%,100%{transform:none}30%{transform:scale(1.02,.97) rotate(-2deg)}50%{transform:scale(1.02,.97) rotate(1.5deg)}70%{transform:scale(1.02,.97) rotate(-1.5deg)}}
+@keyframes tear{0%{opacity:0;transform:translateY(-1px)}25%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(9px)}}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 @keyframes drift{to{transform:translateX(70px)}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -178,11 +183,21 @@ function icon(name,kind,mood){
   if(c)e.style.setProperty('--c',c);if(s)e.style.setProperty('--s',s);
   e.append(sv('use',{href:'#i-'+id}));
   const f=sv('g',{transform:`translate(${x} ${y}) scale(${z})`});e.append(f);
-  for(const k of [-1,1]){f.append(sv('ellipse',{cx:k*13.5,cy:5,rx:3.6,ry:2.4,fill:'#ff8d8d',opacity:.65}));f.append(sv('ellipse',{class:'eye',cx:k*8,cy:0,rx:2.5,ry:3.1,fill:'#40302a'}));f.append(sv('circle',{cx:k*8+.8,cy:-1.1,r:.9,fill:'#fff'}))}
-  f.append(mood>0?sv('path',{d:'M-3.6 3.4h7.2a3.6 4.6 0 0 1-7.2 0z',fill:'#a8323a'}):sv('path',{d:mood<0?'M-3 6q3-2.6 6 0':'M-4 3.6q4 4 8 0',fill:'none',stroke:'#40302a','stroke-width':1.8,'stroke-linecap':'round'}));
+  const ink={fill:'none',stroke:'#40302a','stroke-width':1.9,'stroke-linecap':'round'};
+  if(mood)e.classList.add(mood>0?'glad':'sad');
+  for(const k of [-1,1]){
+    f.append(sv('ellipse',{cx:k*13.5,cy:5,rx:3.6,ry:2.4,fill:'#ff8d8d',opacity:mood===2?.95:.65}));
+    if(mood===2){f.append(sv('path',{d:`M${k*8-3.2} 1.2q3.2-5 6.4 0`,...ink}));continue}
+    f.append(sv('ellipse',{class:'eye',cx:k*8,cy:0,rx:2.5,ry:3.1,fill:'#40302a'}));f.append(sv('circle',{cx:k*8+.8,cy:-1.1,r:.9,fill:'#fff'}));
+    if(mood<0){f.append(sv('path',{d:`M${k*5}-6.2L${k*10.5}-4.6`,...ink,'stroke-width':1.5}));
+      if(mood===-2||k>0)f.append(sv('path',{class:'tear',d:`M${k*9.5} 2.5q3.4 4.6 0 6.2q-3.4-1.6 0-6.2z`,fill:'#58b9ec',stroke:'#fff','stroke-width':.7}))}
+  }
+  f.append(mood===2?sv('path',{d:'M-4.8 3h9.6a4.8 6 0 0 1-9.6 0z',fill:'#a8323a'}):mood===-2?sv('path',{d:'M-3.6 8.5a3.6 4.4 0 0 1 7.2 0z',fill:'#a8323a'})
+    :sv('path',{d:mood===1?'M-4 3.6q4 4.5 8 0':mood===-1?'M-3.2 7q3.2-3.4 6.4 0':'M-2.8 5h5.6',...ink}));
   return e;
 }
-const mood=x=>x>=3?1:x<=-3?-1:0;
+// 站在買菜的人這邊：漲價哭、跌價笑，漲跌 3% 以上表情更明顯。以顯示的一位小數為準，0.0% 為平靜。
+const mood=x=>{const r=Math.round((x||0)*10);return r>=30?-2:r>0?-1:r<=-30?2:r<0?1:0};
 let sort='value',dir=-1,sel=null;
 $('asof').textContent=`行情最新日期 ${D.dates.at(-1)}，看板產生於 ${D.generated}（台灣時間）。各市場最新：${D.markets.map((m,i)=>m+' '+(D.last[i]===D.dates.length-1?md(D.dates[D.last[i]]):md(D.dates[D.last[i]])+'（較舊）')).join('、')}`;
 D.markets.forEach((m,i)=>{const o=el('option',m);o.value=i;$('market').append(o)});
