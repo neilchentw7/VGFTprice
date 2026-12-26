@@ -31,10 +31,16 @@ class Client:
 
 def parse(page: str, kind: str) -> list[dict]:
     label = SECTIONS[kind]
-    date = re.search(r"交易日期：\s*</span>\s*<span>\s*(\d+)\.(\d+)\.(\d+)", page)
+    date = re.search(r"交易日期：\s*</span>\s*<span>\s*(?:(\d+)\.(\d+)\.(\d+))?\s*</span>", page)
     section = re.search(rf"農產品交易行情\({label}\)_Start-->(.*?)<!--農產品交易行情\({label}\)_End", page, re.S)
     if not date or not section:
         raise ApiError(f"台中市 {KINDS[kind]}：找不到日期或行情表，官網版面可能已變動")
+    if not date[1]:
+        # 官網尚未公布時日期留空、行情表只剩休市列；若有行情卻沒日期則不能採用。
+        codes = re.findall(r"<li>\s*<div>(.*?)</div>", section[1], re.S)
+        if any(code.strip() != "rest" for code in codes):
+            raise ApiError(f"台中市 {KINDS[kind]}：有行情但沒有交易日期")
+        return []
     year, month, day = map(int, date.groups())
     iso = dt.date(year + 1911, month, day).isoformat()
     by_code = {}

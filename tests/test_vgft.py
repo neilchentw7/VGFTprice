@@ -170,3 +170,13 @@ def test_in_season_uses_full_years_only():
     history = pd.DataFrame(rows)
     assert dashboard.in_season(history, 12) == {"冬"}
     assert dashboard.in_season(history, 6) == set()
+
+
+def test_taichung_blank_page_means_not_published_yet():
+    table = lambda rows: "".join(f"<!--農產品交易行情({x})_Start-->{rows}<!--農產品交易行情({x})_End-->" for x in ("水果", "蔬菜"))
+    head = "<span>交易日期：</span> <span></span>"
+    cells = lambda code: f"<li> <div>{code}</div>" + "<div>0</div>" * 6 + "</li>"
+    assert tcfv.parse(head + table(cells("rest")), "N05") == []
+    assert tcfv.parse(head + table(""), "N04") == []
+    with pytest.raises(api.ApiError):
+        tcfv.parse(head + table(cells("11")), "N05")
